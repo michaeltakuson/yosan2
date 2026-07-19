@@ -20,6 +20,8 @@
       overflow-x: hidden;
     }
 
+    .hidden { display: none !important; }
+
     /* ===== INPUT MODAL ===== */
     #modal-overlay {
       position: fixed; inset: 0;
@@ -27,14 +29,13 @@
       display: flex; align-items: center; justify-content: center;
       z-index: 1000;
     }
-    #modal-overlay.hidden { display: none; }
-
     .modal-box {
       background: #fff;
       border-radius: 18px;
       width: 88%; max-width: 360px;
       padding: 22px 20px 20px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      max-height: 90vh; overflow-y: auto;
     }
     .modal-title {
       font-size: 17px; font-weight: 700;
@@ -81,24 +82,32 @@
       border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
     }
     .btn-secondary:active { background: #f5f5f5; }
+    .btn-gaman {
+      width: 100%; margin-top: 10px; padding: 11px;
+      background: linear-gradient(135deg, #f48fb1, #ec407a);
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(236,64,122,0.3);
+    }
+    .btn-gaman:active { opacity: 0.85; }
 
     /* ===== SETTINGS MODAL ===== */
-    #settings-modal {
+    #settings-modal, #reminder-modal, #day-modal, #gaman-modal {
       position: fixed; inset: 0;
       background: rgba(0,0,0,0.65);
       display: flex; align-items: center; justify-content: center;
       z-index: 1000;
     }
-    #settings-modal.hidden { display: none; }
     .settings-box {
       background: #fff; border-radius: 18px;
       width: 88%; max-width: 360px;
       padding: 22px 20px 20px;
+      max-height: 88vh; overflow-y: auto;
     }
     .settings-title { font-size: 17px; font-weight: 700; margin-bottom: 18px; }
     .settings-field { margin-bottom: 14px; }
     .settings-field label { font-size: 12px; color: #888; display: block; margin-bottom: 5px; font-weight: 500; }
-    .settings-field input {
+    .settings-field input, .settings-field select {
       width: 100%; font-size: 20px; font-weight: 600;
       border: 2px solid #e0e0e0; border-radius: 10px;
       padding: 10px 14px; outline: none; background: #fafafa;
@@ -112,7 +121,6 @@
       display: flex; align-items: center; justify-content: center;
       z-index: 2000;
     }
-    #confirm-dialog.hidden { display: none; }
     .confirm-box {
       background: #fff; border-radius: 16px;
       padding: 22px 20px; width: 82%; max-width: 300px; text-align: center;
@@ -132,7 +140,6 @@
       display: flex; align-items: center; justify-content: center;
       z-index: 1500;
     }
-    #edit-overlay.hidden { display: none; }
     .edit-box {
       background: #fff; border-radius: 16px;
       padding: 20px; width: 85%; max-width: 320px;
@@ -150,15 +157,26 @@
     header {
       position: fixed; top: 0; left: 0; right: 0;
       background: #2e7d32; color: #fff;
-      padding: 13px 18px;
+      padding: 13px 14px 13px 18px;
       display: flex; align-items: center; justify-content: space-between;
       z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
       height: 50px;
     }
     header h1 { font-size: 17px; font-weight: 700; }
-    .settings-icon {
+    .hdr-btns { display: flex; align-items: center; gap: 2px; }
+    .hdr-icon {
       background: none; border: none; color: #fff;
-      font-size: 20px; cursor: pointer; padding: 4px; line-height: 1;
+      font-size: 19px; cursor: pointer; padding: 5px 8px; line-height: 1;
+      position: relative;
+    }
+    #bell-badge {
+      position: absolute; top: 0; right: 2px;
+      background: #ff5252; color: #fff;
+      font-size: 9px; font-weight: 700;
+      min-width: 15px; height: 15px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 3px; pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
 
     .content {
@@ -173,55 +191,164 @@
     }
     .tab-btn {
       flex: 1; background: none; border: none;
-      font-size: 11px; color: #bbb; cursor: pointer;
+      font-size: 10px; color: #bbb; cursor: pointer;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 2px;
       font-weight: 500;
     }
     .tab-btn.active { color: #2e7d32; }
-    .tab-icon { font-size: 20px; line-height: 1; }
+    .tab-icon { font-size: 19px; line-height: 1; }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* ===== ANALYSIS TAB ===== */
+    /* ===== NOTIFICATION CENTER ===== */
+    #notif-panel {
+      position: fixed; top: 50px; right: 0; bottom: 0;
+      width: 86%; max-width: 340px;
+      background: #fff; z-index: 900;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.18);
+      transform: translateX(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 0.9, 0.3, 1);
+      display: flex; flex-direction: column;
+    }
+    #notif-panel.open { transform: translateX(0); }
+    .notif-hdr {
+      padding: 14px 16px; border-bottom: 1px solid #eee;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .notif-hdr-title { font-size: 15px; font-weight: 700; }
+    .notif-clear {
+      background: none; border: none; color: #2e7d32;
+      font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .notif-list { flex: 1; overflow-y: auto; padding: 8px 10px 20px; }
+    .notif-item {
+      display: flex; gap: 10px; padding: 11px 8px;
+      border-bottom: 1px solid #f4f4f4; align-items: flex-start;
+    }
+    .notif-item.unread { background: #f1f8e9; border-radius: 10px; }
+    .notif-ic { font-size: 22px; line-height: 1.2; flex-shrink: 0; }
+    .notif-tx { flex: 1; }
+    .notif-title { font-size: 13px; font-weight: 700; color: #333; }
+    .notif-body { font-size: 12px; color: #666; line-height: 1.55; margin-top: 2px; }
+    .notif-time { font-size: 10px; color: #bbb; margin-top: 3px; }
+    .notif-empty { text-align: center; color: #ccc; padding: 46px 16px; font-size: 13px; }
+    #notif-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 850;
+    }
 
-    /* Block A */
+    /* ===== HOME: SKY + TREE ===== */
     .tree-block {
-      background: linear-gradient(170deg, #e8f5e9 0%, #f1f8e9 100%);
-      padding: 24px 20px 18px; text-align: center;
-      transition: background 0.6s;
+      padding: 0; text-align: center;
+      position: relative; overflow: hidden;
+      transition: background 1.2s;
     }
-    .tree-block.over {
-      background: linear-gradient(170deg, #efebe9 0%, #fafafa 100%);
-    }
+    /* time-of-day skies */
+    .tree-block.sky-morning { background: linear-gradient(180deg, #ffb74d 0%, #ffe0b2 30%, #e3f2fd 70%, #f1f8e9 100%); }
+    .tree-block.sky-day     { background: linear-gradient(180deg, #4fc3f7 0%, #b3e5fc 45%, #e8f5e9 100%); }
+    .tree-block.sky-evening { background: linear-gradient(180deg, #7e57c2 0%, #ef6c00 45%, #ffcc80 75%, #fff3e0 100%); }
+    .tree-block.sky-night   { background: linear-gradient(180deg, #0d1b3e 0%, #1a237e 50%, #37474f 100%); }
+    .tree-block.sky-over    { background: linear-gradient(180deg, #78909c 0%, #b0bec5 55%, #eceff1 100%); }
+
     #tree-svg-wrap {
-      margin: 0 auto 12px;
-      width: 160px; height: 200px;
+      margin: 0 auto;
+      width: 300px; max-width: 100%; height: 320px;
+      position: relative;
     }
+
+    .tree-stats {
+      padding: 2px 20px 20px;
+      position: relative; z-index: 2;
+    }
+    .sky-night .budget-unit, .sky-night #budget-pct { color: #cfd8dc; }
+    .sky-night .budget-remaining { color: #a5d6a7; }
+    .sky-night .streak-chip { background: rgba(255,255,255,0.14); color: #ffe082; }
+
     .budget-row {
       display: flex; justify-content: center;
       align-items: baseline; gap: 6px;
     }
     .budget-remaining {
-      font-size: 30px; font-weight: 800; color: #2e7d32;
+      font-size: 32px; font-weight: 800; color: #2e7d32;
       transition: color 0.4s;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+      font-variant-numeric: tabular-nums;
     }
     .budget-remaining.over { color: #c62828; }
-    .budget-unit { font-size: 13px; color: #888; }
+    .budget-unit { font-size: 13px; color: #666; }
     .progress-wrap {
-      width: 180px; height: 6px;
-      background: #c8e6c9; border-radius: 3px;
-      margin: 8px auto 4px; overflow: hidden;
+      width: 190px; height: 8px;
+      background: rgba(255,255,255,0.55); border-radius: 4px;
+      margin: 9px auto 4px; overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
     }
     .progress-fill {
-      height: 100%; border-radius: 3px;
-      background: #43a047; transition: width 0.5s ease, background 0.4s;
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, #66bb6a, #43a047);
+      transition: width 0.6s cubic-bezier(0.22, 0.9, 0.3, 1), background 0.4s;
     }
-    .progress-fill.over { background: #c62828; }
-    #budget-pct { font-size: 12px; color: #999; }
+    .progress-fill.over { background: linear-gradient(90deg, #ef5350, #c62828); }
+    #budget-pct { font-size: 12px; color: #777; }
 
-    /* Block B */
+    .streak-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.75); border-radius: 14px;
+      padding: 4px 12px; font-size: 12px; font-weight: 700; color: #bf360c;
+      margin-top: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* SVG animations */
+    @keyframes sway      { 0%,100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+    @keyframes swayS     { 0%,100% { transform: rotate(-0.7deg); } 50% { transform: rotate(0.7deg); } }
+    @keyframes cloudMove { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+    @keyframes sunRays   { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes twinkle   { 0%,100% { opacity: 0.9; } 50% { opacity: 0.15; } }
+    @keyframes appleBob  { 0%,100% { transform: translateY(0); } 50% { transform: translateY(1.6px); } }
+    @keyframes fallApple {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      70%  { transform: translateY(150px) rotate(90deg); opacity: 1; }
+      80%  { transform: translateY(140px) rotate(100deg); }
+      100% { transform: translateY(155px) rotate(120deg); opacity: 0; }
+    }
+    @keyframes rainDrop  {
+      from { transform: translateY(-6px); opacity: 0.9; }
+      to   { transform: translateY(26px); opacity: 0; }
+    }
+    @keyframes butterflyX {
+      0%   { transform: translateX(-20px) translateY(0); }
+      25%  { transform: translateX(60px)  translateY(-24px); }
+      50%  { transform: translateX(150px) translateY(6px); }
+      75%  { transform: translateX(230px) translateY(-30px); }
+      100% { transform: translateX(320px) translateY(-8px); }
+    }
+    @keyframes flapWing  { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(0.25); } }
+    @keyframes treeShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+    .sway-group  { animation: sway 5.2s ease-in-out infinite; }
+    .sway-slow   { animation: swayS 6.5s ease-in-out infinite; }
+    .cloud-a     { animation: cloudMove 9s ease-in-out infinite alternate; }
+    .cloud-b     { animation: cloudMove 13s ease-in-out infinite alternate-reverse; }
+    .sun-rays    { animation: sunRays 40s linear infinite; transform-origin: center; transform-box: fill-box; }
+    .star-tw     { animation: twinkle 2.6s ease-in-out infinite; }
+    .apple-bob   { animation: appleBob 3.4s ease-in-out infinite; }
+    .apple-fall  { animation: fallApple 1.1s cubic-bezier(0.4, 0, 0.8, 1) forwards; }
+    .rain-line   { animation: rainDrop 0.9s linear infinite; }
+    .butterfly-g { animation: butterflyX 14s ease-in-out infinite alternate; }
+    .b-wing      { animation: flapWing 0.35s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .tree-shaking{ animation: treeShake 0.5s ease-in-out; }
+
+    /* ===== QUOTE ===== */
+    .quote-card {
+      margin: 10px 12px 0; padding: 13px 16px;
+      background: linear-gradient(135deg, #fffde7, #fff8e1);
+      border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      border-left: 4px solid #fbc02d;
+    }
+    .quote-text { font-size: 12.5px; color: #5d4037; line-height: 1.7; }
+    .quote-who { font-size: 11px; color: #a1887f; text-align: right; margin-top: 4px; }
+
+    /* ===== CARDS ===== */
     .card {
       background: #fff; border-radius: 14px;
       padding: 16px; margin: 10px 12px 0;
@@ -235,7 +362,7 @@
     .hi { font-weight: 700; color: #2e7d32; }
     .hi.over { color: #c62828; }
 
-    /* Block C */
+    /* ===== REPORTS ===== */
     .reports-wrap { margin: 10px 12px 12px; }
     .accordion {
       background: #fff; border-radius: 14px;
@@ -264,6 +391,9 @@
     }
     canvas.chart {
       width: 100%; height: 140px; display: block; margin-top: 10px;
+    }
+    canvas.chart-pie {
+      width: 100%; height: 170px; display: block; margin-top: 10px;
     }
 
     /* ===== EXPENSE LIST TAB ===== */
@@ -318,19 +448,265 @@
 
     .fab {
       position: fixed; bottom: 66px; right: 16px;
-      width: 50px; height: 50px; background: #2e7d32;
+      width: 52px; height: 52px; background: linear-gradient(135deg, #43a047, #2e7d32);
       color: #fff; border: none; border-radius: 50%;
       font-size: 26px; cursor: pointer; z-index: 99;
       box-shadow: 0 4px 14px rgba(46,125,50,0.38);
       display: flex; align-items: center; justify-content: center;
     }
-    .fab:active { background: #1b5e20; transform: scale(0.94); }
+    .fab:active { transform: scale(0.94); }
 
     .empty-state {
       text-align: center; padding: 64px 20px; color: #ccc;
     }
     .empty-icon { font-size: 44px; margin-bottom: 10px; }
     .empty-text { font-size: 14px; }
+
+    /* ===== CALENDAR TAB ===== */
+    .cal-wrap { padding: 14px 12px 20px; max-width: 480px; margin: 0 auto; }
+    .cal-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; padding: 0 4px;
+    }
+    .cal-nav-btn {
+      background: #fff; border: 1px solid #e0e0e0; border-radius: 9px;
+      width: 36px; height: 32px; font-size: 14px; cursor: pointer; color: #555;
+    }
+    .cal-title { font-size: 15px; font-weight: 700; }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+      background: #fff; border-radius: 14px; padding: 12px 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .cal-dow { text-align: center; font-size: 10px; color: #aaa; font-weight: 700; padding: 2px 0 6px; }
+    .cal-cell {
+      aspect-ratio: 1; border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; cursor: pointer; position: relative;
+      color: #555; background: #fafafa;
+    }
+    .cal-cell.blank { background: none; cursor: default; }
+    .cal-cell.today { outline: 2px solid #2e7d32; outline-offset: -2px; font-weight: 800; }
+    .cal-cell .cd { font-weight: 600; }
+    .cal-cell .ca { font-size: 8px; margin-top: 1px; color: inherit; opacity: 0.85; }
+    .heat-0 { background: #fafafa; }
+    .heat-1 { background: #e8f5e9; color: #2e7d32; }
+    .heat-2 { background: #a5d6a7; color: #1b5e20; }
+    .heat-3 { background: #ffe0b2; color: #e65100; }
+    .heat-4 { background: #ffab91; color: #bf360c; }
+    .heat-5 { background: #ef5350; color: #fff; }
+    .cal-nmd::after {
+      content: '🕊️'; position: absolute; top: 1px; right: 2px; font-size: 8px;
+    }
+    .cal-legend {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      margin-top: 10px; font-size: 10px; color: #999;
+    }
+    .leg-sw { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+    .cal-month-sum {
+      text-align: center; margin-top: 10px; font-size: 13px; color: #555;
+    }
+
+    /* day detail modal list */
+    .day-exp-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 2px; border-bottom: 1px solid #f2f2f2; font-size: 13px;
+    }
+    .day-exp-item:last-child { border-bottom: none; }
+
+    /* ===== MORE TAB ===== */
+    .more-wrap { padding: 12px 12px 24px; max-width: 560px; margin: 0 auto; }
+    .more-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+    }
+    .more-tile {
+      background: #fff; border-radius: 14px; padding: 16px 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      text-align: center; cursor: pointer; border: none;
+      font-family: inherit;
+    }
+    .more-tile:active { background: #f5f5f5; }
+    .mt-icon { font-size: 28px; }
+    .mt-name { font-size: 13px; font-weight: 700; color: #333; margin-top: 6px; }
+    .mt-sub  { font-size: 10px; color: #aaa; margin-top: 2px; }
+
+    /* grade card */
+    .grade-card {
+      background: linear-gradient(135deg, #263238, #37474f);
+      color: #fff; border-radius: 14px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .grade-letter {
+      font-size: 44px; font-weight: 900; line-height: 1;
+      min-width: 60px; text-align: center;
+    }
+    .grade-info { flex: 1; }
+    .grade-title { font-size: 12px; opacity: 0.75; }
+    .grade-desc { font-size: 12.5px; line-height: 1.6; margin-top: 4px; }
+
+    /* ===== SUB PAGES (achievements etc.) ===== */
+    .subpage {
+      position: fixed; inset: 0; background: #f5f5f0;
+      z-index: 800; transform: translateX(105%);
+      transition: transform 0.26s cubic-bezier(0.22, 0.9, 0.3, 1);
+      overflow-y: auto;
+    }
+    .subpage.open { transform: translateX(0); }
+    .sub-hdr {
+      position: sticky; top: 0; background: #2e7d32; color: #fff;
+      padding: 13px 14px; display: flex; align-items: center; gap: 8px;
+      z-index: 10; height: 50px;
+    }
+    .sub-back {
+      background: none; border: none; color: #fff; font-size: 20px;
+      cursor: pointer; padding: 2px 8px 2px 0;
+    }
+    .sub-title { font-size: 16px; font-weight: 700; }
+    .sub-body { padding: 14px 12px 30px; }
+
+    /* achievements */
+    .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ach-card {
+      background: #fff; border-radius: 14px; padding: 14px 10px;
+      text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .ach-card.locked { opacity: 0.55; }
+    .ach-card.locked .ach-ic { filter: grayscale(1); opacity: 0.5; }
+    .ach-ic { font-size: 30px; }
+    .ach-name { font-size: 12.5px; font-weight: 700; margin-top: 6px; color: #333; }
+    .ach-desc { font-size: 10.5px; color: #999; margin-top: 3px; line-height: 1.5; }
+    .ach-date { font-size: 9.5px; color: #66bb6a; margin-top: 4px; font-weight: 600; }
+
+    /* omikuji */
+    .omk-stage { text-align: center; padding: 28px 16px; }
+    .omk-box-visual {
+      font-size: 74px; display: inline-block; cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .omk-box-visual:active { transform: scale(0.92); }
+    @keyframes omkShake {
+      0%,100% { transform: rotate(0); } 20% { transform: rotate(-14deg); }
+      40% { transform: rotate(12deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(8deg); }
+    }
+    .omk-shaking { animation: omkShake 0.55s ease-in-out 2; }
+    .omk-result-rank {
+      font-size: 44px; font-weight: 900; margin: 10px 0 4px;
+      background: linear-gradient(135deg, #f57f17, #fbc02d);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .omk-msg {
+      font-size: 13px; color: #555; line-height: 1.8; margin-top: 8px;
+      background: #fff; border-radius: 12px; padding: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07); text-align: left;
+    }
+    .omk-note { font-size: 11px; color: #aaa; margin-top: 14px; }
+
+    /* gaman */
+    .gaman-total-card {
+      background: linear-gradient(135deg, #fce4ec, #f8bbd0);
+      border-radius: 14px; padding: 18px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 12px;
+    }
+    .gaman-total-label { font-size: 12px; color: #ad1457; font-weight: 600; }
+    .gaman-total-amt { font-size: 32px; font-weight: 800; color: #880e4f; margin-top: 4px; }
+    .gaman-sub { font-size: 11px; color: #c2185b; margin-top: 6px; }
+    .gaman-item {
+      background: #fff; border-radius: 12px; padding: 11px 14px;
+      margin-bottom: 7px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px;
+    }
+    .gaman-del { background: none; border: none; color: #ddd; font-size: 15px; cursor: pointer; }
+
+    /* reminders */
+    .rem-item {
+      background: #fff; border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .rem-time { font-size: 20px; font-weight: 700; color: #333; }
+    .rem-msg { font-size: 12px; color: #888; margin-top: 2px; }
+    .rem-toggle {
+      width: 44px; height: 25px; border-radius: 13px; border: none;
+      cursor: pointer; position: relative; transition: background 0.2s;
+      flex-shrink: 0; margin-left: 8px;
+    }
+    .rem-toggle.on  { background: #66bb6a; }
+    .rem-toggle.off { background: #ddd; }
+    .rem-toggle::after {
+      content: ''; position: absolute; top: 2.5px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; transition: left 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .rem-toggle.on::after  { left: 21px; }
+    .rem-toggle.off::after { left: 3px; }
+
+    /* backup */
+    .backup-note { font-size: 12px; color: #777; line-height: 1.8; margin-bottom: 14px; }
+    textarea.backup-area {
+      width: 100%; height: 120px; font-size: 11px;
+      border: 2px solid #e0e0e0; border-radius: 10px; padding: 10px;
+      outline: none; background: #fafafa; resize: vertical;
+      font-family: monospace; margin-bottom: 10px;
+    }
+
+    /* tree encyclopedia */
+    .ency-item {
+      background: #fff; border-radius: 14px; padding: 12px;
+      margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      text-align: center;
+    }
+    .ency-name { font-size: 13px; font-weight: 700; color: #333; }
+    .ency-range { font-size: 11px; color: #999; margin-top: 2px; margin-bottom: 6px; }
+
+    /* ===== PAYPAY IMPORT ===== */
+    .pp-pick-btn {
+      display: block; width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #ff5252, #d32f2f);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      text-align: center; margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(211,47,47,0.3);
+    }
+    .pp-pick-btn:active { opacity: 0.85; }
+    .pp-status {
+      font-size: 12.5px; color: #666; text-align: center;
+      padding: 8px 0; line-height: 1.7;
+    }
+    .pp-progress-wrap {
+      width: 100%; height: 6px; background: #eee;
+      border-radius: 3px; overflow: hidden; margin: 6px 0 12px;
+    }
+    .pp-progress-fill {
+      height: 100%; background: #ef5350; border-radius: 3px;
+      width: 0%; transition: width 0.3s;
+    }
+    .pp-row {
+      background: #fff; border-radius: 12px; padding: 10px 12px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+    .pp-row.off { opacity: 0.45; }
+    .pp-chk { padding-top: 8px; }
+    .pp-chk input { width: 18px; height: 18px; accent-color: #2e7d32; }
+    .pp-fields { flex: 1; min-width: 0; }
+    .pp-line1, .pp-line2 { display: flex; gap: 6px; margin-bottom: 6px; }
+    .pp-line1 input, .pp-line2 input, .pp-line2 select {
+      border: 1.5px solid #e0e0e0; border-radius: 8px;
+      padding: 6px 8px; font-size: 13px; background: #fafafa;
+      outline: none; min-width: 0;
+    }
+    .pp-line1 input:focus, .pp-line2 input:focus, .pp-line2 select:focus { border-color: #2e7d32; }
+    .pp-date { flex: 1.3; }
+    .pp-time { flex: 1; }
+    .pp-amt  { flex: 1; text-align: right; font-weight: 700; }
+    .pp-cat  { flex: 1; }
+    .pp-memo { flex: 1.6; }
+    .pp-dup {
+      font-size: 11px; color: #e65100; background: #fff3e0;
+      border-radius: 6px; padding: 4px 8px; margin-top: 2px;
+    }
 
     /* ===== TOAST ===== */
     #toast {
@@ -343,12 +719,38 @@
       pointer-events: none; white-space: nowrap;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== CONFETTI ===== */
+    .confetti-p {
+      position: fixed; font-size: 20px; z-index: 4000;
+      pointer-events: none; top: -30px;
+      animation: confFall linear forwards;
+    }
+    @keyframes confFall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0.6; }
+    }
+
+    /* achievement popup */
+    #ach-popup {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-140px);
+      background: linear-gradient(135deg, #fff8e1, #ffecb3);
+      border: 2px solid #ffd54f; border-radius: 16px;
+      padding: 12px 20px; z-index: 3500;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+      transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.5, 1);
+      max-width: 88%;
+    }
+    #ach-popup.show { transform: translateX(-50%) translateY(0); }
+    .achp-ic { font-size: 32px; }
+    .achp-label { font-size: 10px; color: #f57f17; font-weight: 700; }
+    .achp-name { font-size: 14px; font-weight: 800; color: #5d4037; }
   </style>
 </head>
 <body>
-
 <!-- Input Modal -->
-<div id="modal-overlay">
+<div id="modal-overlay" class="hidden">
   <div class="modal-box">
     <div class="modal-title">支出を記録</div>
     <div class="field-label">金額（円）</div>
@@ -366,6 +768,26 @@
       <button class="btn-primary" id="modal-submit">決定</button>
       <button class="btn-secondary" id="modal-close">閉じる</button>
     </div>
+    <button class="btn-gaman" id="open-gaman">🌸 買うのを我慢した！</button>
+  </div>
+</div>
+
+<!-- Gaman Modal -->
+<div id="gaman-modal" class="hidden">
+  <div class="settings-box">
+    <div class="settings-title">🌸 我慢を記録</div>
+    <div class="settings-field">
+      <label>我慢した金額（円）</label>
+      <input type="number" id="gaman-amount" inputmode="numeric" min="0" placeholder="0">
+    </div>
+    <div class="settings-field">
+      <label>何を我慢した？（任意）</label>
+      <input type="text" id="gaman-memo" placeholder="例: コンビニスイーツ">
+    </div>
+    <div class="row-btns">
+      <button class="btn-primary" id="gaman-save" style="background:#ec407a;">記録する</button>
+      <button class="btn-secondary" id="gaman-cancel">やめる</button>
+    </div>
   </div>
 </div>
 
@@ -381,9 +803,43 @@
       <label>1日あたりの予算（円）</label>
       <input type="number" id="set-daily" inputmode="numeric" min="0">
     </div>
+    <div class="settings-field">
+      <label>ブラウザ通知（対応環境のみ）</label>
+      <button class="btn-secondary" id="req-notif-perm" style="width:100%;">ブラウザ通知を許可する</button>
+    </div>
     <div class="row-btns" style="margin-top:4px;">
       <button class="btn-primary" id="settings-save">保存</button>
       <button class="btn-secondary" id="settings-close">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reminder Add Modal -->
+<div id="reminder-modal" class="hidden">
+  <div class="settings-box">
+    <div class="settings-title">⏰ リマインダーを追加</div>
+    <div class="settings-field">
+      <label>時刻</label>
+      <input type="time" id="rem-time-input" value="20:00">
+    </div>
+    <div class="settings-field">
+      <label>メッセージ</label>
+      <input type="text" id="rem-msg-input" placeholder="例: 今日の支出を記録しよう！">
+    </div>
+    <div class="row-btns">
+      <button class="btn-primary" id="rem-save">追加</button>
+      <button class="btn-secondary" id="rem-cancel">やめる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Day Detail Modal -->
+<div id="day-modal" class="hidden">
+  <div class="settings-box">
+    <div class="settings-title" id="day-modal-title">支出詳細</div>
+    <div id="day-modal-body"></div>
+    <div class="row-btns" style="margin-top:14px;">
+      <button class="btn-secondary" id="day-close">閉じる</button>
     </div>
   </div>
 </div>
@@ -412,41 +868,65 @@
   </div>
 </div>
 
-<!-- Toast -->
+<!-- Toast / Achievement popup -->
 <div id="toast"></div>
+<div id="ach-popup" style="display:none;">
+  <span class="achp-ic" id="achp-ic">🏆</span>
+  <span>
+    <div class="achp-label">実績解除！</div>
+    <div class="achp-name" id="achp-name"></div>
+  </span>
+</div>
 
 <!-- App Shell -->
 <header>
   <h1>予算管理</h1>
-  <button class="settings-icon" id="open-settings" aria-label="設定">&#9881;</button>
+  <div class="hdr-btns">
+    <button class="hdr-icon" id="open-notif" aria-label="通知">🔔<span id="bell-badge" class="hidden"></span></button>
+    <button class="hdr-icon" id="open-settings" aria-label="設定">&#9881;</button>
+  </div>
 </header>
 
+<!-- Notification panel -->
+<div id="notif-overlay" class="hidden"></div>
+<div id="notif-panel">
+  <div class="notif-hdr">
+    <span class="notif-hdr-title">🔔 お知らせ</span>
+    <button class="notif-clear" id="notif-clear">すべて削除</button>
+  </div>
+  <div class="notif-list" id="notif-list"></div>
+</div>
+
 <div class="content">
-  <!-- Analysis Tab -->
+  <!-- Home Tab -->
   <div id="tab-analysis" class="tab-panel active">
 
-    <!-- Block A: Tree -->
-    <div class="tree-block" id="tree-block">
+    <div class="tree-block sky-day" id="tree-block">
       <div id="tree-svg-wrap"></div>
-      <div class="budget-row">
-        <div class="budget-remaining" id="budget-rem">¥30,000</div>
-        <div class="budget-unit">残り</div>
+      <div class="tree-stats">
+        <div class="budget-row">
+          <div class="budget-remaining" id="budget-rem">¥30,000</div>
+          <div class="budget-unit">残り</div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <div id="budget-pct">0% 使用</div>
+        <div class="streak-chip hidden" id="streak-chip"></div>
       </div>
-      <div class="progress-wrap">
-        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
-      </div>
-      <div id="budget-pct">0% 使用</div>
     </div>
 
-    <!-- Block B: Pace -->
+    <div class="quote-card" id="quote-card">
+      <div class="quote-text" id="quote-text"></div>
+      <div class="quote-who" id="quote-who"></div>
+    </div>
+
     <div class="card">
       <div class="card-title">今日のペース</div>
       <div id="pace-text">読み込み中...</div>
     </div>
 
-    <!-- Block C: Reports -->
     <div class="reports-wrap">
-      <!-- Weekly -->
       <div class="accordion">
         <div class="acc-header" id="acc-weekly-hdr">
           <span class="acc-title">週次レポート</span>
@@ -458,7 +938,6 @@
           <canvas class="chart" id="chart-weekly"></canvas>
         </div>
       </div>
-      <!-- Monthly -->
       <div class="accordion">
         <div class="acc-header" id="acc-monthly-hdr">
           <span class="acc-title">月次レポート</span>
@@ -468,6 +947,7 @@
           <div class="report-text" id="monthly-text"></div>
           <div id="monthly-comments"></div>
           <canvas class="chart" id="chart-monthly"></canvas>
+          <canvas class="chart-pie" id="chart-pie"></canvas>
         </div>
       </div>
     </div>
@@ -478,39 +958,157 @@
   <div id="tab-list" class="tab-panel">
     <div class="expense-list" id="expense-list"></div>
   </div>
+
+  <!-- Calendar Tab -->
+  <div id="tab-cal" class="tab-panel">
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" id="cal-prev">◀</button>
+        <div class="cal-title" id="cal-title"></div>
+        <button class="cal-nav-btn" id="cal-next">▶</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        少ない
+        <span class="leg-sw heat-1"></span><span class="leg-sw heat-2"></span>
+        <span class="leg-sw heat-3"></span><span class="leg-sw heat-4"></span>
+        <span class="leg-sw heat-5"></span>
+        多い　🕊️=ノーマネーデー
+      </div>
+      <div class="cal-month-sum" id="cal-month-sum"></div>
+    </div>
+  </div>
+
+  <!-- More Tab -->
+  <div id="tab-more" class="tab-panel">
+    <div class="more-wrap">
+      <div class="grade-card" id="grade-card"></div>
+      <div class="more-grid">
+        <button class="more-tile" onclick="openSub('ach')">
+          <div class="mt-icon">🏆</div>
+          <div class="mt-name">実績コレクション</div>
+          <div class="mt-sub" id="ach-count-sub"></div>
+        </button>
+        <button class="more-tile" onclick="openSub('omk')">
+          <div class="mt-icon">⛩️</div>
+          <div class="mt-name">金運おみくじ</div>
+          <div class="mt-sub">1日1回</div>
+        </button>
+        <button class="more-tile" onclick="openSub('gaman')">
+          <div class="mt-icon">🌸</div>
+          <div class="mt-name">我慢貯金</div>
+          <div class="mt-sub" id="gaman-sub"></div>
+        </button>
+        <button class="more-tile" onclick="openSub('rem')">
+          <div class="mt-icon">⏰</div>
+          <div class="mt-name">リマインダー</div>
+          <div class="mt-sub">定期通知の設定</div>
+        </button>
+        <button class="more-tile" onclick="openSub('ency')">
+          <div class="mt-icon">📖</div>
+          <div class="mt-name">木の図鑑</div>
+          <div class="mt-sub">全ステージを見る</div>
+        </button>
+        <button class="more-tile" onclick="openSub('backup')">
+          <div class="mt-icon">💾</div>
+          <div class="mt-name">バックアップ</div>
+          <div class="mt-sub">データの保存と復元</div>
+        </button>
+        <button class="more-tile" onclick="openSub('pp')">
+          <div class="mt-icon">📷</div>
+          <div class="mt-name">PayPay取込</div>
+          <div class="mt-sub">スクショから支出を読取り</div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sub pages -->
+<div class="subpage" id="sub-ach">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('ach')">←</button><span class="sub-title">🏆 実績コレクション</span></div>
+  <div class="sub-body"><div class="ach-grid" id="ach-grid"></div></div>
+</div>
+<div class="subpage" id="sub-omk">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('omk')">←</button><span class="sub-title">⛩️ 金運おみくじ</span></div>
+  <div class="sub-body"><div class="omk-stage" id="omk-stage"></div></div>
+</div>
+<div class="subpage" id="sub-gaman">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('gaman')">←</button><span class="sub-title">🌸 我慢貯金</span></div>
+  <div class="sub-body" id="gaman-body"></div>
+</div>
+<div class="subpage" id="sub-rem">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('rem')">←</button><span class="sub-title">⏰ リマインダー</span></div>
+  <div class="sub-body" id="rem-body"></div>
+</div>
+<div class="subpage" id="sub-ency">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('ency')">←</button><span class="sub-title">📖 木の図鑑</span></div>
+  <div class="sub-body" id="ency-body"></div>
+</div>
+<div class="subpage" id="sub-backup">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('backup')">←</button><span class="sub-title">💾 バックアップ</span></div>
+  <div class="sub-body" id="backup-body"></div>
+</div>
+<div class="subpage" id="sub-pp">
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('pp')">←</button><span class="sub-title">📷 PayPay取込</span></div>
+  <div class="sub-body" id="pp-body"></div>
 </div>
 
 <!-- Tab Bar -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tab-btn-analysis" onclick="switchTab('analysis')">
-    <span class="tab-icon">&#127807;</span>
-    <span>AI分析</span>
+    <span class="tab-icon">🌳</span><span>ホーム</span>
   </button>
   <button class="tab-btn" id="tab-btn-list" onclick="switchTab('list')">
-    <span class="tab-icon">&#128203;</span>
-    <span>支出一覧</span>
+    <span class="tab-icon">📋</span><span>支出一覧</span>
+  </button>
+  <button class="tab-btn" id="tab-btn-cal" onclick="switchTab('cal')">
+    <span class="tab-icon">📅</span><span>カレンダー</span>
+  </button>
+  <button class="tab-btn" id="tab-btn-more" onclick="switchTab('more')">
+    <span class="tab-icon">🎁</span><span>その他</span>
   </button>
 </div>
 
 <!-- FAB -->
 <button class="fab" id="fab" onclick="openModal()" aria-label="支出を追加">&#xff0b;</button>
-
 <script>
 'use strict';
-
 // ─── Storage ────────────────────────────────────────────────
-const S_EXP  = 'bgt_expenses';
-const S_CONF = 'bgt_settings';
+const S_EXP   = 'bgt_expenses';
+const S_CONF  = 'bgt_settings';
+const S_NOTIF = 'bgt_notifs';
+const S_NLOG  = 'bgt_notif_log';
+const S_GAMAN = 'bgt_gaman';
+const S_ACH   = 'bgt_achievements';
+const S_OMK   = 'bgt_omikuji';
+const S_REM   = 'bgt_reminders';
+const S_META  = 'bgt_meta';
 
-function loadExp() {
-  try { return JSON.parse(localStorage.getItem(S_EXP) || '[]'); } catch { return []; }
+function lsGet(key, def) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v === null || v === undefined ? def : v;
+  } catch { return def; }
 }
-function saveExp(arr) { localStorage.setItem(S_EXP, JSON.stringify(arr)); }
-function loadConf() {
-  const def = { monthlyBudget: 30000, dailyBudget: 1000 };
-  try { return Object.assign({}, def, JSON.parse(localStorage.getItem(S_CONF) || '{}')); } catch { return def; }
-}
-function saveConf(c) { localStorage.setItem(S_CONF, JSON.stringify(c)); }
+function lsSet(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+function loadExp()    { return lsGet(S_EXP, []); }
+function saveExp(a)   { lsSet(S_EXP, a); }
+function loadConf()   { return Object.assign({ monthlyBudget: 30000, dailyBudget: 1000 }, lsGet(S_CONF, {})); }
+function saveConf(c)  { lsSet(S_CONF, c); }
+function loadNotifs() { return lsGet(S_NOTIF, []); }
+function saveNotifs(a){ lsSet(S_NOTIF, a.slice(0, 60)); }
+function loadNlog()   { return lsGet(S_NLOG, {}); }
+function saveNlog(o)  { lsSet(S_NLOG, o); }
+function loadGaman()  { return lsGet(S_GAMAN, []); }
+function saveGaman(a) { lsSet(S_GAMAN, a); }
+function loadAch()    { return lsGet(S_ACH, {}); }
+function saveAch(o)   { lsSet(S_ACH, o); }
+function loadRems()   { return lsGet(S_REM, []); }
+function saveRems(a)  { lsSet(S_REM, a); }
+function loadMeta()   { return lsGet(S_META, {}); }
+function saveMeta(o)  { lsSet(S_META, o); }
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
@@ -525,7 +1123,6 @@ function fmtTime(d) {
 }
 function todayStr() { return fmtDate(new Date()); }
 function daysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
-
 function monthStart() {
   const n = new Date();
   return fmtDate(new Date(n.getFullYear(), n.getMonth(), 1));
@@ -553,73 +1150,434 @@ function rangeSpent(exps, from, to) { return sum(exps.filter(e => e.date >= from
 function foodConveniRange(exps, from, to) {
   return sum(exps.filter(e => e.date >= from && e.date <= to && (e.category === '食費' || e.category === 'コンビニ')));
 }
-
-// ─── Tree SVG ────────────────────────────────────────────────
-// Leaves ordered: inner/top first (last to fall), outer/low last (first to fall)
-const LEAVES = [
-  [100, 48, 36, 22, 0],
-  [100, 80, 30, 19, 0],
-  [100, 108, 26, 16, 0],
-  [126, 64, 26, 17, 20],
-  [74,  64, 26, 17, -20],
-  [120, 105, 22, 14, 15],
-  [80,  105, 22, 14, -15],
-  [143, 82, 20, 14, 30],
-  [57,  82, 20, 14, -30],
-  [113, 130, 23, 13, 12],
-  [87,  130, 23, 13, -12],
-  [138, 127, 20, 13, 25],
-  [62,  127, 20, 13, -25],
-  [157, 107, 18, 12, 35],
-  [43,  107, 18, 12, -35],
-];
-const N_LEAVES = LEAVES.length;
-
-function visibleLeaves(rate) {
-  if (rate >= 1) return 0;
-  return Math.round(N_LEAVES * (1 - Math.min(rate, 1)));
+function gamanMonthCount() {
+  const ms = monthStart();
+  return loadGaman().filter(g => g.date >= ms).length;
 }
 
-function renderTree(rate) {
-  const dead = rate >= 1;
-  const vis  = visibleLeaves(rate);
-  const trunkC   = dead ? '#5d4037' : '#795548';
-  const branchC  = dead ? '#4e342e' : '#6d4c41';
-  const leafColors = dead
-    ? ['#9e9e9e','#757575','#bdbdbd']
-    : ['#43a047','#66bb6a','#2e7d32'];
+// ─── Quotes (日替わり名言) ───────────────────────────────────
+const QUOTES = [
+  ['節約せずに誰も金持ちにはなれない。そして、節約する者で貧しい者はいない。', 'サミュエル・ジョンソン'],
+  ['小さな出費を警戒せよ。小さな穴が大きな船を沈める。', 'ベンジャミン・フランクリン'],
+  ['金を残して死ぬ者は愚かだ。しかし金がなくて生きるのはもっとつらい。', '西洋のことわざ'],
+  ['貯金は、未来の自分への仕送りである。', '日本の格言'],
+  ['お金で幸福は買えないが、不安を減らすことはできる。', '作者不詳'],
+  ['収入の範囲で生活する技術は、それ自体が財産である。', 'キケロ（意訳）'],
+  ['塵も積もれば山となる。', '日本のことわざ'],
+  ['安物買いの銭失い。', '日本のことわざ'],
+  ['今日の一円を笑う者は、明日の一円に泣く。', '日本の格言'],
+  ['富とは多くを持つことではなく、少なく望むことである。', 'エピクテトス（意訳）'],
+  ['予算とは、自分のお金にどこへ行くかを命じること。さもなくば、どこへ消えたのか不思議に思うだけだ。', 'ジョン・マクスウェル'],
+  ['使ったつもりの貯金は、いつのまにか木になる。', 'このアプリの木'],
+  ['我慢は一瞬、貯金は一生。', '節約の知恵'],
+  ['財布が軽くなると、心が重くなる。', 'ドイツのことわざ'],
+  ['お金の管理とは、自分自身の管理である。', '作者不詳'],
+  ['一杯のコーヒーを我慢すれば、一本の苗木が育つ。', 'このアプリの木'],
+  ['よく計画された予算は、自由への切符である。', '作者不詳'],
+  ['稼ぐに追いつく貧乏なし。されど使うに追いつく収入なし。', '日本の格言（改）'],
+  ['木を見て森を見ず、ではなく、リンゴを見て残高を知れ。', 'このアプリの木'],
+  ['最良の投資は、無駄遣いをしないことである。', '節約の知恵'],
+  ['明日できる買い物は、明日考えればよい。たいてい要らなくなっている。', '節約の知恵'],
+  ['お金は良い召使いだが、悪い主人である。', 'フランシス・ベーコン'],
+  ['欲しいものではなく、必要なものを買え。', 'カトー(意訳)'],
+  ['財布の中身と木の葉は、散るときは一瞬。', 'このアプリの木'],
+  ['継続は力なり。記録は財産なり。', '日本の格言（改）'],
+  ['支出を記録する者は、支出を制する。', '家計簿の知恵'],
+  ['貯金とは、過去の自分からの贈り物である。', '作者不詳'],
+  ['小さな我慢が、大きな実りになる。', 'このアプリの木'],
+];
+function dailyQuote() {
+  const t = todayStr();
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+  return QUOTES[h % QUOTES.length];
+}
 
-  const ground = dead ? '#d7ccc8' : '#a5d6a7';
+// ─── Sky theme (時間帯) ──────────────────────────────────────
+function skyPhase() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 9)   return 'morning';
+  if (h >= 9 && h < 16)  return 'day';
+  if (h >= 16 && h < 19) return 'evening';
+  return 'night';
+}
+
+// ─── Tree geometry (リンゴ→葉→枝の減少順は従来互換) ─────────
+const APPLES = [
+  [205, 120, 8], [55,  120, 8],
+  [192, 152, 7], [68,  152, 7],
+  [198, 97,  7], [62,  97,  7],
+  [170, 90,  8], [90,  90,  8],
+  [158, 134, 7], [102, 134, 7],
+  [152, 70,  7], [108, 70,  7],
+  [130, 55,  8],
+];
+const LEAVES = [
+  [205, 118, 20, 14,  35],
+  [55,  118, 20, 14, -35],
+  [190, 150, 22, 15,  25],
+  [70,  150, 22, 15, -25],
+  [182, 106, 24, 16,  20],
+  [78,  106, 24, 16, -20],
+  [178, 86,  22, 15,  30],
+  [82,  86,  22, 15, -30],
+  [162, 128, 26, 17,  15],
+  [98,  128, 26, 17, -15],
+  [155, 70,  28, 18,  20],
+  [105, 70,  28, 18, -20],
+  [130, 132, 30, 18,   0],
+  [130, 90,  34, 22,   0],
+  [130, 58,  40, 26,   0],
+];
+const BRANCHES = [
+  { d: "M 130 192 Q 127 160 130 130",   w: 9   },
+  { d: "M 130 192 Q 98 172 68 148",     w: 10  },
+  { d: "M 130 192 Q 162 172 192 148",   w: 10  },
+  { d: "M 68 148 Q 60 130 52 112",      w: 5   },
+  { d: "M 192 148 Q 200 130 208 112",   w: 5   },
+  { d: "M 68 148 Q 75 126 86 106",      w: 4.5 },
+  { d: "M 192 148 Q 185 126 174 106",   w: 4.5 },
+  { d: "M 52 112 Q 42 95 44 78",        w: 3   },
+  { d: "M 208 112 Q 218 95 216 78",     w: 3   },
+];
+const APPLE_MAX  = 15000;
+const LEAF_MAX   = 30000;
+const BRANCH_MAX = 45000;
+const STUMP_AT   = 60000;
+
+// ─── SVG defs（グラデーション・影で立体感を出す） ───────────
+function svgDefs() {
+  return `<defs>
+    <radialGradient id="gApple" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0%"  stop-color="#ffcdd2"/>
+      <stop offset="30%" stop-color="#ef5350"/>
+      <stop offset="75%" stop-color="#d32f2f"/>
+      <stop offset="100%" stop-color="#8e0000"/>
+    </radialGradient>
+    <radialGradient id="gLeafD" cx="0.4" cy="0.35" r="1">
+      <stop offset="0%" stop-color="#2e7d32"/><stop offset="100%" stop-color="#1b5e20"/>
+    </radialGradient>
+    <radialGradient id="gLeafM" cx="0.4" cy="0.35" r="1">
+      <stop offset="0%" stop-color="#66bb6a"/><stop offset="100%" stop-color="#2e7d32"/>
+    </radialGradient>
+    <radialGradient id="gLeafL" cx="0.4" cy="0.3" r="1">
+      <stop offset="0%" stop-color="#aed581"/><stop offset="100%" stop-color="#558b2f"/>
+    </radialGradient>
+    <linearGradient id="gTrunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"  stop-color="#3e2723"/>
+      <stop offset="30%" stop-color="#6d4c41"/>
+      <stop offset="55%" stop-color="#8d6e63"/>
+      <stop offset="80%" stop-color="#5d4037"/>
+      <stop offset="100%" stop-color="#3e2723"/>
+    </linearGradient>
+    <linearGradient id="gTrunkDead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#33272a"/><stop offset="50%" stop-color="#5d4a42"/><stop offset="100%" stop-color="#33272a"/>
+    </linearGradient>
+    <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9ccc65"/><stop offset="100%" stop-color="#689f38"/>
+    </linearGradient>
+    <linearGradient id="gGroundDead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bcaaa4"/><stop offset="100%" stop-color="#8d6e63"/>
+    </linearGradient>
+    <radialGradient id="gSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#fffde7"/><stop offset="55%" stop-color="#ffd600"/><stop offset="100%" stop-color="#ffb300"/>
+    </radialGradient>
+    <radialGradient id="gMoon" cx="0.4" cy="0.4" r="0.7">
+      <stop offset="0%" stop-color="#fffde7"/><stop offset="100%" stop-color="#cfd8dc"/>
+    </radialGradient>
+    <filter id="fShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <filter id="fSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="fBlur"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>`;
+}
+
+// ─── Sky elements ────────────────────────────────────────────
+function skySvg(adj) {
+  const phase = skyPhase();
+  const parts = [];
+
+  if (phase === 'night') {
+    const stars = [[20,26],[60,14],[95,40],[140,18],[178,34],[225,20],[248,46],[35,58],[120,52],[205,60],[250,80],[15,90]];
+    stars.forEach(([x, y], i) => {
+      parts.push(`<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.8 : 1.1}" fill="#fff" class="star-tw" style="animation-delay:${(i * 0.42).toFixed(2)}s"/>`);
+    });
+    parts.push(`<circle cx="212" cy="42" r="26" fill="#fffde7" opacity="0.12" filter="url(#fBlur)"/>
+      <circle cx="212" cy="42" r="17" fill="url(#gMoon)"/>
+      <circle cx="205" cy="36" r="3.2" fill="#b0bec5" opacity="0.5"/>
+      <circle cx="218" cy="47" r="2.2" fill="#b0bec5" opacity="0.45"/>
+      <circle cx="212" cy="52" r="1.6" fill="#b0bec5" opacity="0.4"/>`);
+    if (adj < 0) parts.push(rainSvg());
+    return parts.join('');
+  }
+
+  // 晴れ / 曇り / 雨（昼系）
+  if (adj >= 1000) {
+    parts.push(`<circle cx="210" cy="46" r="34" fill="url(#gSun)" opacity="0.25" filter="url(#fBlur)"/>
+      <g class="sun-rays">${sunRaysSvg(210, 46)}</g>
+      <circle cx="210" cy="46" r="19" fill="url(#gSun)" filter="url(#fSoft)"/>
+      <circle cx="203" cy="39" r="5.5" fill="#fff" opacity="0.5"/>`);
+    parts.push(cloudSvg(58, 34, 0.75, 'cloud-b', false));
+  } else {
+    const dark = adj < -10000;
+    parts.push(cloudSvg(200, 38, 1.1, 'cloud-a', dark));
+    parts.push(cloudSvg(70, 26, 0.8, 'cloud-b', dark));
+    if (adj < 0) parts.push(rainSvg());
+    if (dark) {
+      parts.push(`<path d="M 213 62 L 204 76 L 211 76 L 202 92" stroke="#ffd600" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#fSoft)"/>
+        <path d="M 213 62 L 204 76 L 211 76 L 202 92" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+    }
+  }
+  return parts.join('');
+}
+
+function sunRaysSvg(cx, cy) {
+  let s = '';
+  for (let a = 0; a < 360; a += 30) {
+    const rad = a * Math.PI / 180;
+    const r1 = 24, r2 = a % 60 === 0 ? 33 : 29;
+    s += `<line x1="${(cx + Math.cos(rad) * r1).toFixed(1)}" y1="${(cy + Math.sin(rad) * r1).toFixed(1)}"
+      x2="${(cx + Math.cos(rad) * r2).toFixed(1)}" y2="${(cy + Math.sin(rad) * r2).toFixed(1)}"
+      stroke="#ffd600" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>`;
+  }
+  return s;
+}
+
+function cloudSvg(cx, cy, scale, animClass, dark) {
+  const top = dark ? '#90a4ae' : '#ffffff';
+  const mid = dark ? '#78909c' : '#f4f7f8';
+  const bot = dark ? '#546e7a' : '#cfd8dc';
+  return `<g class="${animClass}" transform="translate(${cx},${cy}) scale(${scale})" filter="url(#fSoft)">
+    <ellipse cx="0"   cy="4"  rx="34" ry="13" fill="${mid}"/>
+    <ellipse cx="-16" cy="-4" rx="18" ry="13" fill="${top}"/>
+    <ellipse cx="6"   cy="-8" rx="20" ry="15" fill="${top}"/>
+    <ellipse cx="22"  cy="-1" rx="16" ry="11" fill="${mid}"/>
+    <ellipse cx="0"   cy="11" rx="32" ry="6"  fill="${bot}" opacity="0.5"/>
+  </g>`;
+}
+
+function rainSvg() {
+  return [[183,64],[194,68],[205,64],[216,68],[227,64],[172,68],[240,66]].map(([x, y], i) =>
+    `<line x1="${x}" y1="${y}" x2="${x - 3}" y2="${y + 14}" stroke="#64b5f6" stroke-width="2.4"
+      stroke-linecap="round" class="rain-line" style="animation-delay:${(i * 0.13).toFixed(2)}s"/>`
+  ).join('');
+}
+
+// 葉クラスタ: 3層の楕円で立体的なモコモコを作る
+function leafClusterSvg(cx, cy, rx, ry, rot, idx, visible) {
+  const op = visible ? 1 : 0;
+  const d = (idx * 0.04).toFixed(2);
+  return `<g opacity="${op}" style="transition:opacity 0.4s ${d}s" transform="rotate(${rot},${cx},${cy})">
+    <ellipse cx="${cx + 2}" cy="${cy + 3}" rx="${rx}" ry="${ry}" fill="url(#gLeafD)"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#gLeafM)"/>
+    <ellipse cx="${cx - rx * 0.22}" cy="${cy - ry * 0.28}" rx="${(rx * 0.62).toFixed(1)}" ry="${(ry * 0.6).toFixed(1)}" fill="url(#gLeafL)" opacity="0.85"/>
+  </g>`;
+}
+
+// リンゴ: グラデ球 + ハイライト + へた + 小さな葉
+function appleSvgOne(cx, cy, r, idx, visible, falling) {
+  const op = visible || falling ? 1 : 0;
+  const d = (idx * 0.06).toFixed(2);
+  const cls = falling ? 'apple-fall' : 'apple-bob';
+  const bobDelay = falling ? '0s' : (idx * 0.35).toFixed(2) + 's';
+  return `<g opacity="${op}" style="transition:opacity 0.4s ${d}s">
+    <g class="${cls}" style="animation-delay:${bobDelay}" filter="url(#fSoft)">
+      <path d="M ${cx} ${cy - r} Q ${cx + 1.5} ${cy - r - 4} ${cx + 3} ${cy - r - 5.5}" stroke="#5d4037" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="${cx + 5}" cy="${cy - r - 4}" rx="3.4" ry="1.8" fill="#66bb6a" transform="rotate(-24,${cx + 5},${cy - r - 4})"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#gApple)"/>
+      <ellipse cx="${cx - r * 0.34}" cy="${cy - r * 0.38}" rx="${(r * 0.32).toFixed(1)}" ry="${(r * 0.22).toFixed(1)}" fill="#fff" opacity="0.55" transform="rotate(-30,${cx},${cy})"/>
+    </g>
+  </g>`;
+}
+
+// 幹: グラデ + 樹皮の筋 + 根張り
+function trunkSvg(dead) {
+  const grad = dead ? 'url(#gTrunkDead)' : 'url(#gTrunk)';
+  return `<g filter="url(#fShadow)">
+    <path d="M 110 276 C 111 250 114 218 119 190 L 141 190 C 146 218 149 250 150 276
+             L 158 279 Q 148 283 130 283 Q 112 283 102 279 Z" fill="${grad}"/>
+  </g>
+  <path d="M 121 272 C 121 246 122 216 124 192" stroke="#a1887f" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
+  <path d="M 132 274 C 133 250 134 224 134 196" stroke="#3e2723" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.35"/>
+  <path d="M 141 270 C 142 248 141 222 139 198" stroke="#a1887f" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.3"/>`;
+}
+
+// 地面: グラデの丘 + 草 + 花（我慢貯金と連動）
+function groundSvg(dead, flowerCount) {
+  const grad = dead ? 'url(#gGroundDead)' : 'url(#gGround)';
+  let s = `<ellipse cx="130" cy="286" rx="105" ry="16" fill="${grad}"/>
+    <ellipse cx="130" cy="283" rx="105" ry="12" fill="${dead ? '#a1887f' : '#7cb342'}" opacity="0.5"/>
+    <ellipse cx="130" cy="290" rx="70" ry="7" fill="#000" opacity="0.08"/>`;
+  if (!dead) {
+    const grass = [[40,280],[62,285],[88,281],[172,281],[198,285],[222,280],[240,284],[20,284]];
+    grass.forEach(([x, y]) => {
+      s += `<path d="M ${x} ${y} q -1.5 -6 -3.5 -8 M ${x} ${y} q 0.5 -7 0 -9 M ${x} ${y} q 2 -6 4 -7.5"
+        stroke="${'#558b2f'}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>`;
+    });
+    const flowerSpots = [[48,278],[210,279],[75,284],[188,285],[30,282],[232,283],[100,286],[160,287],[58,287],[225,288]];
+    const cols = ['#f06292','#ffd54f','#ba68c8','#4fc3f7','#ff8a65'];
+    for (let i = 0; i < Math.min(flowerCount, flowerSpots.length); i++) {
+      const [x, y] = flowerSpots[i];
+      const c = cols[i % cols.length];
+      let petals = '';
+      for (let a = 0; a < 360; a += 72) {
+        const rad = a * Math.PI / 180;
+        petals += `<circle cx="${(x + Math.cos(rad) * 2.6).toFixed(1)}" cy="${(y - 5 + Math.sin(rad) * 2.6).toFixed(1)}" r="2" fill="${c}"/>`;
+      }
+      s += `<g filter="url(#fSoft)"><path d="M ${x} ${y} L ${x} ${y - 4}" stroke="#558b2f" stroke-width="1.2"/>
+        ${petals}<circle cx="${x}" cy="${y - 5}" r="1.5" fill="#fff9c4"/></g>`;
+    }
+  }
+  return s;
+}
+
+function butterflySvg() {
+  return `<g class="butterfly-g" style="pointer-events:none">
+    <g transform="translate(0,150)">
+      <ellipse class="b-wing" cx="-3.4" cy="0" rx="4.6" ry="3" fill="#ffb74d" opacity="0.95"/>
+      <ellipse class="b-wing" cx="3.4" cy="0" rx="4.6" ry="3" fill="#ff9800" opacity="0.95" style="animation-delay:0.02s"/>
+      <ellipse cx="0" cy="0.5" rx="1.1" ry="2.6" fill="#5d4037"/>
+    </g>
+  </g>`;
+}
+
+// ─── Tree render ─────────────────────────────────────────────
+let _prevVisApples = null;
+let _fallingIdx = -1;
+
+function visibleCounts(spent) {
+  const appleRate  = Math.min(Math.max(spent / APPLE_MAX, 0), 1);
+  const leafRate   = Math.min(Math.max((spent - APPLE_MAX) / (LEAF_MAX - APPLE_MAX), 0), 1);
+  const branchRate = Math.min(Math.max((spent - LEAF_MAX) / (BRANCH_MAX - LEAF_MAX), 0), 1);
+  return {
+    apples:   Math.round(APPLES.length   * (1 - appleRate)),
+    leaves:   Math.round(LEAVES.length   * (1 - leafRate)),
+    branches: Math.round(BRANCHES.length * (1 - branchRate)),
+  };
+}
+
+// 同一ページに複数の木SVGを置くと defs の id が衝突して描画が壊れるため、
+// インスタンスごとに id へサフィックスを付けて隔離する
+function isolateSvgIds(markup, sfx) {
+  return markup
+    .replace(/id="(g|f)([A-Za-z]+)"/g, `id="$1$2_${sfx}"`)
+    .replace(/url\(#(g|f)([A-Za-z]+)\)/g, `url(#$1$2_${sfx})`);
+}
+
+function treeSvgMarkup(spent, adj, flowerCount, opts) {
+  opts = opts || {};
+  const raw = treeSvgMarkupRaw(spent, adj, flowerCount, opts);
+  return isolateSvgIds(raw, opts.idSfx || 'main');
+}
+
+function treeSvgMarkupRaw(spent, adj, flowerCount, opts) {
+  const vis = visibleCounts(spent);
+  const isStump = spent >= STUMP_AT;
+  const dead = spent >= BRANCH_MAX;
+  const branchC = dead ? '#4e342e' : '#5d4037';
+
+  if (isStump) {
+    return `<svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+      ${svgDefs()}
+      ${opts.noSky ? '' : skySvg(adj)}
+      ${groundSvg(true, 0)}
+      <g filter="url(#fShadow)">
+        <path d="M 108 250 L 108 276 Q 108 281 116 281 L 144 281 Q 152 281 152 276 L 152 250 Z" fill="url(#gTrunkDead)"/>
+        <ellipse cx="130" cy="250" rx="22" ry="9" fill="#4e342e"/>
+        <ellipse cx="130" cy="249" rx="19" ry="7.5" fill="#8d6e63"/>
+        <ellipse cx="130" cy="249" rx="13" ry="5"   fill="none" stroke="#5d4037" stroke-width="1.4" opacity="0.7"/>
+        <ellipse cx="130" cy="249" rx="7"  ry="2.8" fill="none" stroke="#5d4037" stroke-width="1.1" opacity="0.7"/>
+        <circle cx="130" cy="249" r="1.6" fill="#5d4037"/>
+      </g>
+      <g filter="url(#fSoft)">
+        <path d="M 152 262 q 8 -2 10 -8" stroke="#795548" stroke-width="2" fill="none"/>
+        <ellipse cx="163" cy="252" rx="4" ry="2.6" fill="#ef9a9a"/>
+        <ellipse cx="163" cy="251.2" rx="4" ry="1.6" fill="#e57373"/>
+      </g>
+      <g filter="url(#fSoft)">
+        <path d="M 168 281 q 0 -7 0 -9" stroke="#33691e" stroke-width="1.8" fill="none"/>
+        <ellipse cx="165" cy="270" rx="3.4" ry="2" fill="url(#gLeafM)" transform="rotate(-35,165,270)"/>
+        <ellipse cx="171" cy="270" rx="3.4" ry="2" fill="url(#gLeafL)" transform="rotate(35,171,270)"/>
+      </g>
+    </svg>`;
+  }
+
+  let branchSvg = '';
+  BRANCHES.forEach((b, i) => {
+    if (i < vis.branches) {
+      branchSvg += `<path d="${b.d}" stroke="${branchC}" stroke-width="${b.w}" fill="none" stroke-linecap="round"/>
+        <path d="${b.d}" stroke="#a1887f" stroke-width="${Math.max(b.w * 0.28, 1)}" fill="none" stroke-linecap="round" opacity="0.35" transform="translate(-1,-1)"/>`;
+    }
+  });
 
   let leafSvg = '';
   LEAVES.forEach(([cx, cy, rx, ry, rot], i) => {
-    const show = i < vis;
-    const col  = leafColors[i % 3];
-    leafSvg += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" `
-      + `transform="rotate(${rot},${cx},${cy})" fill="${col}" `
-      + `opacity="${show ? 0.88 : 0}" `
-      + `style="transition:opacity 0.35s ${(i * 0.04).toFixed(2)}s"/>`;
+    leafSvg += leafClusterSvg(cx, cy, rx, ry, rot, i, i < vis.leaves);
   });
 
-  document.getElementById('tree-svg-wrap').innerHTML =
-    `<svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" width="160" height="200">
-      <ellipse cx="100" cy="212" rx="52" ry="7" fill="${ground}" opacity="0.45"/>
-      <rect x="89" y="148" width="22" height="62" rx="6" fill="${trunkC}"/>
-      <path d="M100 158 Q76 140 58 116" stroke="${branchC}" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <path d="M100 158 Q124 140 142 116" stroke="${branchC}" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <path d="M100 158 Q96 126 100 96" stroke="${branchC}" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M58 116 Q44 100 44 84" stroke="${branchC}" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M142 116 Q156 100 156 84" stroke="${branchC}" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M58 116 Q64 96 76 84" stroke="${branchC}" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <path d="M142 116 Q136 96 124 84" stroke="${branchC}" stroke-width="4" fill="none" stroke-linecap="round"/>
-      ${dead ? `<path d="M44 84 Q34 70 38 56" stroke="${branchC}" stroke-width="3" fill="none" stroke-linecap="round"/>
-                <path d="M156 84 Q166 70 162 56" stroke="${branchC}" stroke-width="3" fill="none" stroke-linecap="round"/>` : ''}
-      ${leafSvg}
-    </svg>`;
+  let appleSvg = '';
+  APPLES.forEach(([cx, cy, r], i) => {
+    appleSvg += appleSvgOne(cx, cy, r, i, i < vis.apples, i === opts.fallIdx);
+  });
 
-  const tb = document.getElementById('tree-block');
-  dead ? tb.classList.add('over') : tb.classList.remove('over');
+  return `<svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+    ${svgDefs()}
+    ${opts.noSky ? '' : skySvg(adj)}
+    ${groundSvg(dead, flowerCount)}
+    <g id="tree-body" class="${dead ? '' : 'sway-slow'}" style="transform-origin:130px 280px;">
+      ${trunkSvg(dead)}
+      <g filter="url(#fShadow)">${branchSvg}</g>
+      <g class="${dead ? '' : 'sway-group'}" style="transform-origin:130px 190px;">
+        ${leafSvg}
+        ${appleSvg}
+      </g>
+    </g>
+    ${opts.noSky || dead ? '' : butterflySvg()}
+  </svg>`;
 }
+
+function renderTree(spent, adj, fallIdx) {
+  const tb = document.getElementById('tree-block');
+  const dead = spent >= BRANCH_MAX;
+  const phase = dead ? 'over' : skyPhase();
+  tb.className = 'tree-block sky-' + phase;
+
+  const flowers = gamanMonthCount();
+  document.getElementById('tree-svg-wrap').innerHTML =
+    treeSvgMarkup(spent, adj, flowers, { fallIdx: fallIdx !== undefined ? fallIdx : -1 });
+}
+
+// 支出記録時: リンゴが1個落ちる演出（差分があれば）
+function animateSpendEffect(prevSpent, newSpent, adj) {
+  const prev = visibleCounts(prevSpent);
+  const next = visibleCounts(newSpent);
+  if (next.apples < prev.apples && next.apples >= 0) {
+    // 落ちるリンゴ = 消える中で最後のインデックス
+    renderTree(prevSpent, adj, prev.apples - 1);
+    setTimeout(() => renderTree(newSpent, adj), 1050);
+    return true;
+  }
+  return false;
+}
+
+// ─── Count-up animation ──────────────────────────────────────
+let _cntAnim = null;
+function animateNumber(el, from, to, prefix) {
+  if (_cntAnim) cancelAnimationFrame(_cntAnim);
+  const dur = 700, t0 = performance.now();
+  function step(t) {
+    const p = Math.min((t - t0) / dur, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const v = Math.round(from + (to - from) * ease);
+    el.textContent = (v >= 0 ? prefix : '-' + prefix) + Math.abs(v).toLocaleString();
+    if (p < 1) _cntAnim = requestAnimationFrame(step);
+  }
+  _cntAnim = requestAnimationFrame(step);
+}
+let _lastRemain = null;
 
 // ─── Main UI update ──────────────────────────────────────────
 function refreshAll() {
@@ -628,31 +1586,58 @@ function refreshAll() {
   const spent  = monthlySpent(exps);
   const remain = conf.monthlyBudget - spent;
   const rate   = spent / conf.monthlyBudget;
+  const dl     = daysLeft();
+  const adj    = dl > 0 ? Math.round(remain / dl) : 0;
 
-  // Tree
-  renderTree(rate);
+  renderTree(spent, adj);
 
-  // Budget header
   const remEl = document.getElementById('budget-rem');
-  remEl.textContent = (remain >= 0 ? '¥' : '-¥') + Math.abs(remain).toLocaleString();
-  remEl.className = 'budget-remaining' + (remain < 0 ? ' over' : '');
+  if (_lastRemain === null || _lastRemain === remain) {
+    remEl.textContent = (remain >= 0 ? '¥' : '-¥') + Math.abs(remain).toLocaleString();
+  } else {
+    animateNumber(remEl, _lastRemain, remain, '¥');
+  }
+  _lastRemain = remain;
+  remEl.classList.toggle('over', remain < 0);
 
   const pct = Math.min(rate, 1) * 100;
   const fill = document.getElementById('progress-fill');
   fill.style.width = pct + '%';
-  remain < 0 ? fill.classList.add('over') : fill.classList.remove('over');
+  fill.classList.toggle('over', remain < 0);
   document.getElementById('budget-pct').textContent = Math.round(rate * 100) + '% 使用';
 
-  // Pace
-  refreshPace(exps, conf);
+  // streak
+  const st = calcStreak(exps);
+  const chip = document.getElementById('streak-chip');
+  if (st >= 2) {
+    chip.classList.remove('hidden');
+    chip.innerHTML = '🔥 ' + st + '日連続で記録中！';
+  } else chip.classList.add('hidden');
 
-  // Reports
+  // quote
+  const [qt, qw] = dailyQuote();
+  document.getElementById('quote-text').textContent = '「' + qt + '」';
+  document.getElementById('quote-who').textContent = '— ' + qw;
+
+  refreshPace(exps, conf);
   refreshReports(exps, conf);
 
-  // List (only if visible)
-  if (document.getElementById('tab-list').classList.contains('active')) {
-    renderList(exps);
-  }
+  if (document.getElementById('tab-list').classList.contains('active')) renderList(exps);
+  if (document.getElementById('tab-cal').classList.contains('active'))  renderCalendar();
+  if (document.getElementById('tab-more').classList.contains('active')) renderMoreTab();
+
+  updateBellBadge();
+}
+
+// 連続記録日数（今日または昨日から遡る）
+function calcStreak(exps) {
+  const days = new Set(exps.map(e => e.date));
+  let d = todayStr();
+  if (!days.has(d)) d = addDays(d, -1);
+  if (!days.has(d)) return 0;
+  let n = 0;
+  while (days.has(d)) { n++; d = addDays(d, -1); }
+  return n;
 }
 
 function refreshPace(exps, conf) {
@@ -689,7 +1674,6 @@ function refreshReports(exps, conf) {
   const thisFood  = foodConveniRange(exps, ws, we);
   const lastFood  = foodConveniRange(exps, lws, lwe);
 
-  // Weekly text
   let wt = `今週の合計支出: <strong>¥${thisWeek.toLocaleString()}</strong><br>`;
   if (lastWeek > 0) {
     const d = thisWeek - lastWeek;
@@ -700,7 +1684,6 @@ function refreshReports(exps, conf) {
   wt += `食費＋コンビニ: <strong>¥${thisFood.toLocaleString()}</strong>`;
   document.getElementById('weekly-text').innerHTML = wt;
 
-  // Weekly comments
   const wc = [];
   if (lastFood > 0 && (thisFood - lastFood) / lastFood >= 0.2) {
     wc.push(`今週は食費・コンビニ費が先週より¥${(thisFood - lastFood).toLocaleString()}増えています。`);
@@ -711,7 +1694,6 @@ function refreshReports(exps, conf) {
   document.getElementById('weekly-comments').innerHTML =
     wc.map(c => `<div class="comment">${c}</div>`).join('');
 
-  // Monthly
   const n = new Date();
   const ms = monthStart();
   const spent   = monthlySpent(exps);
@@ -724,7 +1706,6 @@ function refreshReports(exps, conf) {
   const lme = fmtDate(new Date(n.getFullYear(), n.getMonth(), 0));
   const lastMonthSpent = rangeSpent(exps, lms, lme);
 
-  // Category breakdown
   const catMap = {};
   exps.filter(e => e.date >= ms).forEach(e => {
     catMap[e.category] = (catMap[e.category] || 0) + e.amount;
@@ -741,9 +1722,10 @@ function refreshReports(exps, conf) {
   if (topCat) {
     mt += `最も多いカテゴリ: <strong>${topCat[0]}</strong>（¥${topCat[1].toLocaleString()}）`;
   }
+  const gSum = sum(loadGaman().filter(g => g.date >= ms).map(g => ({amount: g.amount})));
+  if (gSum > 0) mt += `<br>🌸 今月の我慢貯金: <strong>¥${gSum.toLocaleString()}</strong>`;
   document.getElementById('monthly-text').innerHTML = mt;
 
-  // Monthly comments
   const mc = [];
   if (spent > expected * 1.1 && spent > 0) {
     mc.push('このペースだと月末前に予算を使い切る可能性があります。');
@@ -757,9 +1739,8 @@ function refreshReports(exps, conf) {
   document.getElementById('monthly-comments').innerHTML =
     mc.map(c => `<div class="comment">${c}</div>`).join('');
 
-  // Redraw open charts
   if (document.getElementById('acc-weekly-body').classList.contains('open'))  drawWeekly(exps);
-  if (document.getElementById('acc-monthly-body').classList.contains('open')) drawMonthly(exps);
+  if (document.getElementById('acc-monthly-body').classList.contains('open')) { drawMonthly(exps); drawPie(exps); }
 }
 
 // ─── Charts ─────────────────────────────────────────────────
@@ -778,11 +1759,11 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function setupCanvas(id) {
+function setupCanvas(id, hgt) {
   const c = document.getElementById(id);
   const dpr = window.devicePixelRatio || 1;
   const w = c.offsetWidth || c.parentElement.offsetWidth;
-  const H = 140;
+  const H = hgt || 140;
   c.width  = w * dpr;
   c.height = H * dpr;
   const ctx = c.getContext('2d');
@@ -828,7 +1809,6 @@ function drawWeekly(exps) {
     ctx.fillText(lbl, x + barW/2, H - 6);
   });
 
-  // daily budget line
   const lineY = bH - (conf_bgt / maxV) * bH * 0.9;
   if (lineY > 0 && lineY < bH) {
     ctx.strokeStyle = '#ef9a9a';
@@ -849,7 +1829,7 @@ function drawMonthly(exps) {
     const to   = fmtDate(new Date(d.getFullYear(), d.getMonth()+1, 0));
     months.push({ lbl: (d.getMonth()+1)+'月', from, to, isCur: i===0 });
   }
-  months.forEach(m => { m.amt = foodConveniRange(exps, m.from, m.to); });
+  months.forEach(m => { m.amt = rangeSpent(exps, m.from, m.to); });
 
   const maxV = Math.max(...months.map(m => m.amt), 10000);
   const barW = (w - 32) / months.length;
@@ -877,6 +1857,54 @@ function drawMonthly(exps) {
   });
 }
 
+// カテゴリ別円グラフ（今月）
+const CAT_COLORS = {
+  'コンビニ': '#ff9800', '食費': '#ef5350', '書籍': '#5c6bc0',
+  '娯楽費': '#ab47bc', '交通費': '#26a69a', 'その他': '#90a4ae',
+};
+function drawPie(exps) {
+  const { ctx, w, H } = setupCanvas('chart-pie', 170);
+  const ms = monthStart();
+  const catMap = {};
+  exps.filter(e => e.date >= ms).forEach(e => {
+    catMap[e.category] = (catMap[e.category] || 0) + e.amount;
+  });
+  const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+  if (total === 0) {
+    ctx.fillStyle = '#ccc'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('今月のデータがまだありません', w / 2, H / 2);
+    return;
+  }
+  const cx = w * 0.30, cy = H / 2, R = Math.min(H / 2 - 14, 62);
+  let ang = -Math.PI / 2;
+  entries.forEach(([cat, v]) => {
+    const a2 = ang + (v / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, ang, a2);
+    ctx.closePath();
+    ctx.fillStyle = CAT_COLORS[cat] || '#bbb';
+    ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ang = a2;
+  });
+  // donut hole
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.55, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.fillStyle = '#555'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('カテゴリ別', cx, cy + 4);
+  // legend
+  let ly = cy - entries.length * 9 + 4;
+  entries.forEach(([cat, v]) => {
+    ctx.fillStyle = CAT_COLORS[cat] || '#bbb';
+    roundRect(ctx, w * 0.56, ly - 8, 10, 10, 2); ctx.fill();
+    ctx.fillStyle = '#555'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`${cat}  ¥${v.toLocaleString()}（${Math.round(v / total * 100)}%）`, w * 0.56 + 15, ly + 1);
+    ly += 18;
+  });
+}
+
 // ─── Expense List ────────────────────────────────────────────
 function renderList(exps) {
   const el = document.getElementById('expense-list');
@@ -895,7 +1923,8 @@ function renderList(exps) {
   let html = '';
   Object.keys(groups).sort((a,b)=>a<b?1:-1).forEach(ym => {
     const [y, m] = ym.split('-');
-    html += `<div class="month-label">${y}年${+m}月</div>`;
+    const mSum = sum(groups[ym]);
+    html += `<div class="month-label">${y}年${+m}月　計 ¥${mSum.toLocaleString()}</div>`;
     groups[ym].forEach(e => {
       const dDisp = e.date.slice(5).replace('-', '/');
       const memo  = e.memo || '備考を追加...';
@@ -920,10 +1949,1047 @@ function renderList(exps) {
 }
 
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-// ─── Inline Edit ─────────────────────────────────────────────
+// ─── Calendar (heatmap) ──────────────────────────────────────
+let _calY = new Date().getFullYear();
+let _calM = new Date().getMonth(); // 0-based
+
+function heatClass(amt, dailyBudget) {
+  if (amt === 0) return 'heat-0';
+  if (amt <= dailyBudget * 0.5) return 'heat-1';
+  if (amt <= dailyBudget)       return 'heat-2';
+  if (amt <= dailyBudget * 2)   return 'heat-3';
+  if (amt <= dailyBudget * 4)   return 'heat-4';
+  return 'heat-5';
+}
+
+function renderCalendar() {
+  const exps = loadExp();
+  const conf = loadConf();
+  const y = _calY, m = _calM;
+  document.getElementById('cal-title').textContent = `${y}年${m + 1}月`;
+
+  const byDay = {};
+  exps.forEach(e => { byDay[e.date] = (byDay[e.date] || 0) + e.amount; });
+
+  const recordedDays = new Set(exps.map(e => e.date));
+  const first = new Date(y, m, 1);
+  const startBlank = (first.getDay() + 6) % 7; // 月曜始まり
+  const dim = daysInMonth(y, m);
+  const today = todayStr();
+
+  let html = ['月','火','水','木','金','土','日'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < startBlank; i++) html += '<div class="cal-cell blank"></div>';
+
+  let mSum = 0;
+  for (let d = 1; d <= dim; d++) {
+    const ds = fmtDate(new Date(y, m, d));
+    const amt = byDay[ds] || 0;
+    mSum += amt;
+    const cls = heatClass(amt, conf.dailyBudget);
+    const isToday = ds === today;
+    // ノーマネーデー: 支出0円 かつ 過去日 かつ アプリ利用開始以降
+    const meta = loadMeta();
+    const isNmd = amt === 0 && ds < today && meta.firstUse && ds >= meta.firstUse;
+    html += `<div class="cal-cell ${cls}${isToday ? ' today' : ''}${isNmd ? ' cal-nmd' : ''}" onclick="showDay('${ds}')">
+      <span class="cd">${d}</span>
+      ${amt > 0 ? `<span class="ca">${amt >= 1000 ? (Math.round(amt / 100) / 10) + 'k' : amt}</span>` : ''}
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+  document.getElementById('cal-month-sum').innerHTML =
+    `この月の合計: <strong>¥${mSum.toLocaleString()}</strong>`;
+}
+
+document.getElementById('cal-prev').onclick = () => {
+  _calM--; if (_calM < 0) { _calM = 11; _calY--; }
+  renderCalendar();
+};
+document.getElementById('cal-next').onclick = () => {
+  _calM++; if (_calM > 11) { _calM = 0; _calY++; }
+  renderCalendar();
+};
+
+function showDay(ds) {
+  const exps = loadExp().filter(e => e.date === ds).sort((a, b) => a.time < b.time ? -1 : 1);
+  const [y, m, d] = ds.split('-');
+  document.getElementById('day-modal-title').textContent = `${+m}月${+d}日の支出`;
+  const body = document.getElementById('day-modal-body');
+  if (exps.length === 0) {
+    body.innerHTML = '<div style="text-align:center;color:#bbb;padding:18px;font-size:13px;">🕊️ この日の支出はありません</div>';
+  } else {
+    const total = sum(exps);
+    body.innerHTML = exps.map(e =>
+      `<div class="day-exp-item">
+        <span>${e.time}　<span class="ei-cat c-${e.category}">${e.category}</span>${e.memo ? ' ' + escHtml(e.memo) : ''}</span>
+        <strong>¥${e.amount.toLocaleString()}</strong>
+      </div>`).join('')
+      + `<div class="day-exp-item" style="border-top:2px solid #eee;"><span>合計</span><strong>¥${total.toLocaleString()}</strong></div>`;
+  }
+  document.getElementById('day-modal').classList.remove('hidden');
+}
+document.getElementById('day-close').onclick = () =>
+  document.getElementById('day-modal').classList.add('hidden');
+
+// ═══════════════════════════════════════════════════════════
+//  NOTIFICATION SYSTEM（アプリ内通知センター + ブラウザ通知）
+// ═══════════════════════════════════════════════════════════
+function pushNotif(icon, title, body, logKey) {
+  // logKey があれば同じキーでは二度と通知しない（重複防止）
+  if (logKey) {
+    const log = loadNlog();
+    if (log[logKey]) return false;
+    log[logKey] = new Date().toISOString();
+    saveNlog(log);
+  }
+  const notifs = loadNotifs();
+  notifs.unshift({ id: uid(), ts: Date.now(), icon, title, body, read: false });
+  saveNotifs(notifs);
+  updateBellBadge();
+  // ブラウザ通知（許可済み環境のみ・失敗しても無視）
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(icon + ' ' + title, { body });
+    }
+  } catch (e) { /* file:// 等では動かないことがある */ }
+  return true;
+}
+
+function updateBellBadge() {
+  const unread = loadNotifs().filter(n => !n.read).length;
+  const b = document.getElementById('bell-badge');
+  if (unread > 0) { b.textContent = unread > 9 ? '9+' : unread; b.classList.remove('hidden'); }
+  else b.classList.add('hidden');
+}
+
+function fmtNotifTime(ts) {
+  const d = new Date(ts);
+  const diff = Date.now() - ts;
+  if (diff < 3600000) return Math.max(1, Math.round(diff / 60000)) + '分前';
+  if (fmtDate(d) === todayStr()) return fmtTime(d);
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + fmtTime(d);
+}
+
+function renderNotifPanel() {
+  const notifs = loadNotifs();
+  const el = document.getElementById('notif-list');
+  if (notifs.length === 0) {
+    el.innerHTML = '<div class="notif-empty">お知らせはありません 🌿</div>';
+    return;
+  }
+  el.innerHTML = notifs.map(n =>
+    `<div class="notif-item${n.read ? '' : ' unread'}">
+      <span class="notif-ic">${n.icon}</span>
+      <span class="notif-tx">
+        <div class="notif-title">${escHtml(n.title)}</div>
+        <div class="notif-body">${escHtml(n.body)}</div>
+        <div class="notif-time">${fmtNotifTime(n.ts)}</div>
+      </span>
+    </div>`).join('');
+}
+
+document.getElementById('open-notif').onclick = () => {
+  renderNotifPanel();
+  document.getElementById('notif-panel').classList.add('open');
+  document.getElementById('notif-overlay').classList.remove('hidden');
+  // 開いたら既読に
+  const notifs = loadNotifs();
+  notifs.forEach(n => n.read = true);
+  saveNotifs(notifs);
+  updateBellBadge();
+};
+function closeNotifPanel() {
+  document.getElementById('notif-panel').classList.remove('open');
+  document.getElementById('notif-overlay').classList.add('hidden');
+}
+document.getElementById('notif-overlay').onclick = closeNotifPanel;
+document.getElementById('notif-clear').onclick = () => {
+  saveNotifs([]); renderNotifPanel(); updateBellBadge();
+};
+
+// ─── 通知ルール（起動時 + 1分ごとにチェック） ────────────────
+function weatherWord(adj) {
+  if (adj >= 1000)   return ['☀️', '晴れ', '今日はお金に気を取られる必要はありません！'];
+  if (adj >= 0)      return ['⛅', '曇り', '油断せず、いつも通りの支出を心がけましょう。'];
+  if (adj >= -10000) return ['🌧️', '雨', '少しペースオーバー気味。今日は財布のひもを締めて。'];
+  return ['⛈️', '嵐', '予算が大幅オーバーです。今日はノーマネーデーにしませんか？'];
+}
+
+function checkNotifications() {
+  const exps = loadExp();
+  const conf = loadConf();
+  const spent  = monthlySpent(exps);
+  const remain = conf.monthlyBudget - spent;
+  const dl  = daysLeft();
+  const adj = dl > 0 ? Math.round(remain / dl) : 0;
+  const t = todayStr();
+  const ym = t.slice(0, 7);
+  const now = new Date();
+  const vis = visibleCounts(spent);
+
+  // 1) 朝の挨拶（1日1回・開いた時）
+  const [wIc, wName, wMsg] = weatherWord(adj);
+  pushNotif(wIc, `おはようございます！今日の予算の木は「${wName}」`,
+    `残り¥${Math.max(remain, 0).toLocaleString()}（1日あたり¥${Math.max(adj, 0).toLocaleString()}使えます）。${wMsg}`,
+    'greet_' + t);
+
+  // 2) リンゴ残りわずか警告（月ごとに1回）
+  if (vis.apples > 0 && vis.apples <= 3) {
+    pushNotif('🍎', 'もうすぐリンゴがなくなります！',
+      `木のリンゴは残り${vis.apples}個。すでに¥${spent.toLocaleString()}使っています。ペースにご注意を。`,
+      'appleLow_' + ym);
+  }
+  // 3) リンゴ全滅 → 葉が散り始める
+  if (spent >= APPLE_MAX && spent < LEAF_MAX) {
+    pushNotif('🍂', 'リンゴがなくなり、葉が散り始めました…',
+      `支出が¥${APPLE_MAX.toLocaleString()}を超えました。ここからは木の葉が犠牲になります。`,
+      'leafStart_' + ym);
+  }
+  // 4) 枝が枯れ始める
+  if (spent >= LEAF_MAX && spent < BRANCH_MAX) {
+    pushNotif('🥀', '葉がすべて散り、枝が枯れ始めました…',
+      `支出が予算¥${conf.monthlyBudget.toLocaleString()}を超えています。木を守ってください！`,
+      'branchStart_' + ym);
+  }
+  // 5) 切り株
+  if (spent >= STUMP_AT) {
+    pushNotif('🪵', '木が切り株になってしまいました',
+      '今月の支出が限界を超えました。でも大丈夫、来月には新しい芽が生えます。',
+      'stump_' + ym);
+  }
+  // 6) 予算超過
+  if (remain < 0) {
+    pushNotif('🚨', '月予算をオーバーしました',
+      `¥${Math.abs(remain).toLocaleString()}の超過です。残り${dl}日、立て直しましょう。`,
+      'overBudget_' + ym);
+  }
+  // 7) 昨日ノーマネーデー達成
+  const yesterday = addDays(t, -1);
+  const meta = loadMeta();
+  if (meta.firstUse && yesterday >= meta.firstUse) {
+    const ySpent = rangeSpent(exps, yesterday, yesterday);
+    if (ySpent === 0 && exps.length > 0) {
+      pushNotif('🕊️', 'ノーマネーデー達成！',
+        `昨日は支出0円でした。素晴らしい！木も喜んでいます。`,
+        'nmd_' + yesterday);
+    }
+  }
+  // 8) 月曜: 先週サマリー
+  if (now.getDay() === 1) {
+    const lws = addDays(weekStart(), -7);
+    const lwe = addDays(weekStart(), -1);
+    const lw = rangeSpent(exps, lws, lwe);
+    pushNotif('📊', '先週のまとめ',
+      `先週の合計支出は¥${lw.toLocaleString()}でした。今週も無理せずいきましょう。`,
+      'weekSum_' + t);
+  }
+  // 9) 月初の挨拶
+  if (now.getDate() === 1) {
+    pushNotif('🌱', '新しい月が始まりました！',
+      `予算の木が植え直されました。今月の予算は¥${conf.monthlyBudget.toLocaleString()}です。`,
+      'newMonth_' + ym);
+  }
+  // 10) 夜のリマインダー（20時以降・今日の記録なし）
+  if (now.getHours() >= 20 && todaySpent(exps) === 0 && !exps.some(e => e.date === t)) {
+    pushNotif('🌙', '今日の記録はお済みですか？',
+      '支出がなかった日も、開いて確認するだけで習慣になります。0円ならそれは素敵なことです！',
+      'evening_' + t);
+  }
+  // 11) カスタムリマインダー
+  const hm = fmtTime(now);
+  loadRems().forEach(r => {
+    if (r.enabled && r.time <= hm) {
+      if (pushNotif('⏰', 'リマインダー', r.msg, 'rem_' + r.id + '_' + t)) {
+        toast('⏰ ' + r.msg);
+      }
+    }
+  });
+}
+
+// ─── ブラウザ通知の許可 ─────────────────────────────────────
+document.getElementById('req-notif-perm').onclick = async () => {
+  try {
+    if (typeof Notification === 'undefined') { toast('この環境はブラウザ通知に未対応です'); return; }
+    const p = await Notification.requestPermission();
+    toast(p === 'granted' ? '通知が許可されました！' : '通知は許可されませんでした');
+  } catch (e) { toast('この環境ではアプリ内通知のみ利用できます'); }
+};
+
+// ═══════════════════════════════════════════════════════════
+//  ACHIEVEMENTS（実績）
+// ═══════════════════════════════════════════════════════════
+const ACH_DEFS = [
+  { k: 'first',    ic: '🌱', name: 'はじめの一歩',     desc: '初めて支出を記録する' },
+  { k: 'rec50',    ic: '📝', name: '記録の達人',       desc: '累計50件の支出を記録' },
+  { k: 'rec200',   ic: '📚', name: '記録の鉄人',       desc: '累計200件の支出を記録' },
+  { k: 'streak3',  ic: '🔥', name: '三日坊主卒業',     desc: '3日連続で記録する' },
+  { k: 'streak7',  ic: '💪', name: '継続は力なり',     desc: '7日連続で記録する' },
+  { k: 'streak30', ic: '👑', name: '記録王',           desc: '30日連続で記録する' },
+  { k: 'nmd1',     ic: '🕊️', name: 'ノーマネーデー',   desc: '支出0円の日を達成' },
+  { k: 'nmd7',     ic: '✨', name: 'ノーマネー七日間',  desc: 'ノーマネーデーを累計7日達成' },
+  { k: 'inBudget', ic: '🎯', name: '予算内クリア',     desc: '月末を予算内で乗り切る' },
+  { k: 'apple13',  ic: '🍎', name: 'リンゴの守り人',   desc: 'リンゴを1個も落とさず月を終える' },
+  { k: 'gaman1',   ic: '🌸', name: 'はじめての我慢',   desc: '我慢貯金を初めて記録' },
+  { k: 'gaman10k', ic: '🧘', name: '我慢の達人',       desc: '我慢貯金が累計¥10,000に到達' },
+  { k: 'gaman10',  ic: '🛡️', name: '鉄の意志',         desc: '我慢を累計10回記録' },
+  { k: 'daikichi', ic: '🎋', name: '大吉',             desc: 'おみくじで大吉を引く' },
+  { k: 'owl',      ic: '🦉', name: '夜ふかし記録',     desc: '深夜0時〜4時に支出を記録' },
+  { k: 'lark',     ic: '🌅', name: '早起き記録',       desc: '朝4時〜7時に支出を記録' },
+  { k: 'secret',   ic: '🍯', name: '？？？',           desc: '木には秘密がある…（木を10回タップ）', secret: true },
+];
+
+function unlockAch(key) {
+  const ach = loadAch();
+  if (ach[key]) return;
+  ach[key] = todayStr();
+  saveAch(ach);
+  const def = ACH_DEFS.find(a => a.k === key);
+  if (!def) return;
+  showAchPopup(def);
+  confetti();
+  pushNotif('🏆', '実績解除：' + def.name, def.desc);
+}
+
+function showAchPopup(def) {
+  const p = document.getElementById('ach-popup');
+  document.getElementById('achp-ic').textContent = def.ic;
+  document.getElementById('achp-name').textContent = def.name;
+  p.style.display = 'flex';
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('show')));
+  setTimeout(() => {
+    p.classList.remove('show');
+    setTimeout(() => p.style.display = 'none', 450);
+  }, 3400);
+}
+
+function confetti() {
+  const emo = ['🎉','✨','🌟','🎊','💚','🍀'];
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti-p';
+    s.textContent = emo[i % emo.length];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (13 + Math.random() * 14) + 'px';
+    s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    s.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 4200);
+  }
+}
+
+function checkAchievements() {
+  const exps = loadExp();
+  const gaman = loadGaman();
+  const meta = loadMeta();
+
+  if (exps.length >= 1)   unlockAch('first');
+  if (exps.length >= 50)  unlockAch('rec50');
+  if (exps.length >= 200) unlockAch('rec200');
+
+  const st = calcStreak(exps);
+  if (st >= 3)  unlockAch('streak3');
+  if (st >= 7)  unlockAch('streak7');
+  if (st >= 30) unlockAch('streak30');
+
+  // ノーマネーデー数（利用開始〜昨日）
+  if (meta.firstUse && exps.length > 0) {
+    const days = new Set(exps.map(e => e.date));
+    let nmd = 0;
+    let d = meta.firstUse;
+    const y = addDays(todayStr(), -1);
+    let guard = 0;
+    while (d <= y && guard < 1000) {
+      if (!days.has(d)) nmd++;
+      d = addDays(d, 1); guard++;
+    }
+    if (nmd >= 1) unlockAch('nmd1');
+    if (nmd >= 7) unlockAch('nmd7');
+  }
+
+  if (gaman.length >= 1)  unlockAch('gaman1');
+  if (gaman.length >= 10) unlockAch('gaman10');
+  if (sum(gaman) >= 10000) unlockAch('gaman10k');
+
+  // 月末系（前月の判定: 月が変わった初回起動時）
+  const curYm = todayStr().slice(0, 7);
+  if (meta.lastYm && meta.lastYm !== curYm) {
+    const [py, pm] = meta.lastYm.split('-').map(Number);
+    const from = fmtDate(new Date(py, pm - 1, 1));
+    const to   = fmtDate(new Date(py, pm, 0));
+    const prevSpent = rangeSpent(exps, from, to);
+    const conf = loadConf();
+    if (prevSpent > 0 && prevSpent <= conf.monthlyBudget) unlockAch('inBudget');
+    if (prevSpent > 0 && prevSpent < APPLE_MAX / APPLES.length) unlockAch('apple13');
+  }
+  meta.lastYm = curYm;
+  saveMeta(meta);
+}
+
+function renderAchGrid() {
+  const ach = loadAch();
+  const el = document.getElementById('ach-grid');
+  el.innerHTML = ACH_DEFS.map(a => {
+    const got = ach[a.k];
+    const name = got || !a.secret ? a.name : '？？？';
+    const desc = got || !a.secret ? a.desc : '隠し実績…';
+    return `<div class="ach-card${got ? '' : ' locked'}">
+      <div class="ach-ic">${a.ic}</div>
+      <div class="ach-name">${name}</div>
+      <div class="ach-desc">${desc}</div>
+      ${got ? `<div class="ach-date">✓ ${got}</div>` : ''}
+    </div>`;
+  }).join('');
+  const n = Object.keys(ach).length;
+  document.getElementById('ach-count-sub').textContent = `${n} / ${ACH_DEFS.length} 解除済み`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  OMIKUJI（金運おみくじ・1日1回）
+// ═══════════════════════════════════════════════════════════
+const OMK_RANKS = [
+  { r: '大吉', w: 8,  msg: '最高の金運日！ただし「せっかくだから」の買い物には要注意。幸運は貯金にも訪れます。' },
+  { r: '中吉', w: 20, msg: '安定した金運。今日は予定通りの支出なら何も恐れることはありません。' },
+  { r: '小吉', w: 26, msg: 'ちいさな幸運あり。コンビニに寄らなければ、さらに運気アップ。' },
+  { r: '吉',   w: 26, msg: '平穏な一日。財布は家に置いていくくらいでちょうど良いでしょう。' },
+  { r: '末吉', w: 20, msg: '衝動買いの誘惑に注意。今日買おうとしたものは、三日後にもう一度考えてみて。' },
+];
+const OMK_LUCKY = ['レシートを保管する', '水筒を持ち歩く', 'ポイントカード', '自炊', '徒歩', '図書館', 'マイバッグ', '白湯', 'メモ帳', '早寝'];
+
+function renderOmikuji() {
+  const el = document.getElementById('omk-stage');
+  const saved = lsGet(S_OMK, null);
+  const t = todayStr();
+  if (saved && saved.date === t) {
+    showOmkResult(saved.rank, saved.msg, saved.lucky, false);
+    return;
+  }
+  el.innerHTML = `
+    <div class="omk-box-visual" id="omk-box" onclick="drawOmikuji()">⛩️</div>
+    <p style="font-size:13px;color:#777;margin-top:14px;line-height:1.8;">
+      鳥居をタップして、今日の金運を占いましょう。<br>1日1回だけ引けます。
+    </p>`;
+}
+
+function drawOmikuji() {
+  const box = document.getElementById('omk-box');
+  box.classList.add('omk-shaking');
+  setTimeout(() => {
+    const total = OMK_RANKS.reduce((s, o) => s + o.w, 0);
+    let r = Math.random() * total;
+    let pick = OMK_RANKS[0];
+    for (const o of OMK_RANKS) { r -= o.w; if (r <= 0) { pick = o; break; } }
+    const lucky = OMK_LUCKY[Math.floor(Math.random() * OMK_LUCKY.length)];
+    lsSet(S_OMK, { date: todayStr(), rank: pick.r, msg: pick.msg, lucky });
+    if (pick.r === '大吉') unlockAch('daikichi');
+    showOmkResult(pick.r, pick.msg, lucky, true);
+  }, 1200);
+}
+
+function showOmkResult(rank, msg, lucky, fresh) {
+  const el = document.getElementById('omk-stage');
+  el.innerHTML = `
+    <div style="font-size:40px;">📜</div>
+    <div class="omk-result-rank">${rank}</div>
+    <div class="omk-msg">
+      ${escHtml(msg)}<br><br>
+      <strong>今日のラッキー節約アイテム:</strong> ${escHtml(lucky)}
+    </div>
+    <div class="omk-note">また明日引けます ⛩️</div>`;
+  if (fresh && rank === '大吉') confetti();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GAMAN（我慢貯金）
+// ═══════════════════════════════════════════════════════════
+function renderGamanPage() {
+  const gaman = loadGaman();
+  const total = sum(gaman);
+  const ms = monthStart();
+  const mCount = gaman.filter(g => g.date >= ms).length;
+  const el = document.getElementById('gaman-body');
+  let html = `
+    <div class="gaman-total-card">
+      <div class="gaman-total-label">これまで我慢できた金額</div>
+      <div class="gaman-total-amt">¥${total.toLocaleString()}</div>
+      <div class="gaman-sub">🌸 今月${mCount}回の我慢 → 木の下に${Math.min(mCount, 10)}輪の花が咲いています</div>
+    </div>`;
+  if (gaman.length === 0) {
+    html += '<div class="empty-state"><div class="empty-icon">🌸</div><div class="empty-text">「＋」→「買うのを我慢した！」から記録できます</div></div>';
+  } else {
+    const sorted = [...gaman].sort((a, b) => a.date < b.date ? 1 : -1);
+    html += sorted.map(g =>
+      `<div class="gaman-item">
+        <span>${g.date.slice(5).replace('-', '/')}　${escHtml(g.memo || '我慢')}</span>
+        <span><strong style="color:#ad1457;">¥${g.amount.toLocaleString()}</strong>
+        <button class="gaman-del" onclick="delGaman('${g.id}')">🗑</button></span>
+      </div>`).join('');
+  }
+  el.innerHTML = html;
+  const gs = document.getElementById('gaman-sub');
+  if (gs) gs.textContent = '合計 ¥' + total.toLocaleString();
+}
+
+function delGaman(id) {
+  saveGaman(loadGaman().filter(g => g.id !== id));
+  renderGamanPage();
+  refreshAll();
+}
+
+document.getElementById('open-gaman').onclick = () => {
+  document.getElementById('gaman-amount').value = document.getElementById('amount-input').value || '';
+  document.getElementById('gaman-memo').value = '';
+  document.getElementById('gaman-modal').classList.remove('hidden');
+};
+document.getElementById('gaman-cancel').onclick = () =>
+  document.getElementById('gaman-modal').classList.add('hidden');
+document.getElementById('gaman-save').onclick = () => {
+  const amount = parseInt(document.getElementById('gaman-amount').value);
+  if (!amount || amount <= 0) { toast('金額を入力してください'); return; }
+  const memo = document.getElementById('gaman-memo').value.trim();
+  const gaman = loadGaman();
+  gaman.push({ id: uid(), date: todayStr(), amount, memo });
+  saveGaman(gaman);
+  document.getElementById('gaman-modal').classList.add('hidden');
+  document.getElementById('modal-overlay').classList.add('hidden');
+  toast('🌸 ¥' + amount.toLocaleString() + ' の我慢を記録！花が咲きました');
+  checkAchievements();
+  refreshAll();
+};
+
+// ═══════════════════════════════════════════════════════════
+//  REMINDERS（リマインダー管理画面）
+// ═══════════════════════════════════════════════════════════
+function renderRemPage() {
+  const rems = loadRems();
+  const el = document.getElementById('rem-body');
+  let html = `
+    <div class="backup-note">
+      設定した時刻を過ぎると、アプリを開いている（または開いた）ときにお知らせが届きます。<br>
+      ※このアプリはサーバーを使わないため、アプリを閉じている間は画面には出ません。ブラウザ通知を許可すると、対応環境では閉じていても通知されることがあります。
+    </div>
+    <button class="btn-primary" style="width:100%;margin-bottom:14px;" onclick="openRemModal()">＋ リマインダーを追加</button>`;
+  if (rems.length === 0) {
+    html += '<div class="empty-state"><div class="empty-icon">⏰</div><div class="empty-text">リマインダーはまだありません</div></div>';
+  } else {
+    html += rems.map(r =>
+      `<div class="rem-item">
+        <span>
+          <div class="rem-time">${r.time}</div>
+          <div class="rem-msg">${escHtml(r.msg)}</div>
+        </span>
+        <span style="display:flex;align-items:center;">
+          <button class="rem-toggle ${r.enabled ? 'on' : 'off'}" onclick="toggleRem('${r.id}')"></button>
+          <button class="gaman-del" onclick="delRem('${r.id}')" style="margin-left:6px;">🗑</button>
+        </span>
+      </div>`).join('');
+  }
+  el.innerHTML = html;
+}
+function openRemModal() {
+  document.getElementById('rem-time-input').value = '20:00';
+  document.getElementById('rem-msg-input').value = '';
+  document.getElementById('reminder-modal').classList.remove('hidden');
+}
+document.getElementById('rem-cancel').onclick = () =>
+  document.getElementById('reminder-modal').classList.add('hidden');
+document.getElementById('rem-save').onclick = () => {
+  const time = document.getElementById('rem-time-input').value;
+  const msg  = document.getElementById('rem-msg-input').value.trim() || '予算をチェックしましょう！';
+  if (!time) { toast('時刻を入力してください'); return; }
+  const rems = loadRems();
+  rems.push({ id: uid(), time, msg, enabled: true });
+  saveRems(rems);
+  document.getElementById('reminder-modal').classList.add('hidden');
+  renderRemPage();
+  toast('⏰ リマインダーを追加しました');
+};
+function toggleRem(id) {
+  const rems = loadRems();
+  const r = rems.find(x => x.id === id);
+  if (r) { r.enabled = !r.enabled; saveRems(rems); renderRemPage(); }
+}
+function delRem(id) {
+  saveRems(loadRems().filter(r => r.id !== id));
+  renderRemPage();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BACKUP（書き出し・読み込み）
+// ═══════════════════════════════════════════════════════════
+function renderBackupPage() {
+  const el = document.getElementById('backup-body');
+  el.innerHTML = `
+    <div class="backup-note">
+      すべてのデータ（支出・設定・実績・我慢貯金など）を1つのテキストにまとめます。<br>
+      <strong>保存:</strong> 「書き出す」→ 表示された文字列をコピーしてメモ帳などに保管。<br>
+      <strong>復元:</strong> 保管した文字列を下の欄に貼り付け →「読み込む」。
+    </div>
+    <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="doExport()">📤 データを書き出す</button>
+    <textarea class="backup-area" id="backup-area" placeholder="ここに書き出した文字列が表示されます / 復元時はここに貼り付け"></textarea>
+    <div class="row-btns">
+      <button class="btn-secondary" onclick="copyBackup()">コピー</button>
+      <button class="btn-danger" onclick="doImport()">📥 読み込む</button>
+    </div>`;
+}
+function doExport() {
+  const keys = [S_EXP, S_CONF, S_NOTIF, S_NLOG, S_GAMAN, S_ACH, S_OMK, S_REM, S_META];
+  const data = {};
+  keys.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  document.getElementById('backup-area').value = JSON.stringify({ app: 'budget-tree', ver: 2, data });
+  toast('書き出しました。コピーして保管してください');
+}
+function copyBackup() {
+  const ta = document.getElementById('backup-area');
+  if (!ta.value) { toast('先に「書き出す」を押してください'); return; }
+  ta.select();
+  try { document.execCommand('copy'); toast('コピーしました'); }
+  catch (e) { toast('長押しでコピーしてください'); }
+}
+function doImport() {
+  const ta = document.getElementById('backup-area');
+  try {
+    const obj = JSON.parse(ta.value);
+    if (!obj || obj.app !== 'budget-tree' || !obj.data) { toast('データ形式が正しくありません'); return; }
+    Object.entries(obj.data).forEach(([k, v]) => localStorage.setItem(k, v));
+    toast('復元しました！');
+    _lastRemain = null;
+    refreshAll();
+  } catch (e) { toast('読み込みに失敗しました。文字列を確認してください'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TREE ENCYCLOPEDIA（木の図鑑）
+// ═══════════════════════════════════════════════════════════
+function renderEncyPage() {
+  const stages = [
+    { name: '🌳 満開の木', range: '使用額 0円〜', spent: 0,
+      desc: 'リンゴ13個がすべて実った理想の姿。' },
+    { name: '🍎 リンゴが減った木', range: '〜¥15,000でリンゴが1個ずつ落ちる', spent: 9000,
+      desc: '支出のたびにリンゴが落ちていきます。' },
+    { name: '🍂 葉が散る木', range: '¥15,000〜¥30,000', spent: 24000,
+      desc: 'リンゴが尽きると、次は葉が犠牲に…' },
+    { name: '🥀 枯れ枝の木', range: '¥30,000〜¥45,000', spent: 40000,
+      desc: '予算オーバー。枝が先端から枯れ落ちます。' },
+    { name: '🪵 切り株', range: '¥60,000〜', spent: 60000,
+      desc: 'すべてを失った姿。でも来月、新芽が待っています。' },
+  ];
+  document.getElementById('ency-body').innerHTML = stages.map((s, i) => `
+    <div class="ency-item">
+      <div class="ency-name">${s.name}</div>
+      <div class="ency-range">${s.range}</div>
+      <div style="width:200px;height:230px;margin:0 auto;">${treeSvgMarkup(s.spent, 1500, 0, { noSky: true, idSfx: 'ency' + i })}</div>
+      <div class="ach-desc">${s.desc}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GRADE（先月の成績表）
+// ═══════════════════════════════════════════════════════════
+function renderMoreTab() {
+  const exps = loadExp();
+  const conf = loadConf();
+  const n = new Date();
+  const from = fmtDate(new Date(n.getFullYear(), n.getMonth() - 1, 1));
+  const to   = fmtDate(new Date(n.getFullYear(), n.getMonth(), 0));
+  const prevSpent = rangeSpent(exps, from, to);
+  const el = document.getElementById('grade-card');
+  const [py, pmn] = [from.slice(0, 4), +from.slice(5, 7)];
+
+  if (prevSpent === 0) {
+    el.innerHTML = `
+      <div class="grade-letter" style="color:#90a4ae;">—</div>
+      <div class="grade-info">
+        <div class="grade-title">${pmn}月の成績表</div>
+        <div class="grade-desc">先月のデータがありません。今月から記録を続けると、来月ここに成績が表示されます。</div>
+      </div>`;
+  } else {
+    const ratio = prevSpent / conf.monthlyBudget;
+    let g, col, cm;
+    if (ratio <= 0.7)      { g = 'S'; col = '#ffd54f'; cm = `予算の${Math.round(ratio*100)}%に抑えた神業！¥${(conf.monthlyBudget-prevSpent).toLocaleString()}も残しました。`; }
+    else if (ratio <= 0.9) { g = 'A'; col = '#81c784'; cm = `予算内で余裕のフィニッシュ。素晴らしい月でした。`; }
+    else if (ratio <= 1.0) { g = 'B'; col = '#4fc3f7'; cm = `ぎりぎり予算内クリア。ナイスコントロール！`; }
+    else if (ratio <= 1.3) { g = 'C'; col = '#ffb74d'; cm = `予算を¥${(prevSpent-conf.monthlyBudget).toLocaleString()}オーバー。今月は挽回のチャンス。`; }
+    else                   { g = 'D'; col = '#e57373'; cm = `大幅オーバー…でも記録を続けていることが偉い！今月に活かそう。`; }
+    el.innerHTML = `
+      <div class="grade-letter" style="color:${col};">${g}</div>
+      <div class="grade-info">
+        <div class="grade-title">${py}年${pmn}月の成績表（支出 ¥${prevSpent.toLocaleString()} / 予算 ¥${conf.monthlyBudget.toLocaleString()}）</div>
+        <div class="grade-desc">${cm}</div>
+      </div>`;
+  }
+  renderAchGrid();
+  const total = sum(loadGaman());
+  document.getElementById('gaman-sub').textContent = '合計 ¥' + total.toLocaleString();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PAYPAY IMPORT（スクショOCR取込・端末内処理でAPI不要）
+// ═══════════════════════════════════════════════════════════
+const PP_CAT_RULES = [
+  ['コンビニ', ['セブン', 'ｾﾌﾞﾝ', '7-eleven', '711', 'ローソン', 'ﾛｰｿﾝ', 'lawson', 'ファミリーマート', 'ファミマ', 'familymart', 'ミニストップ', 'デイリーヤマザキ', 'ニューデイズ', 'newdays', 'ポプラ', 'セイコーマート']],
+  ['食費', ['ライフ', 'サンベルクス', 'まいばすけっと', 'イオン', 'マックスバリュ', '西友', 'seiyu', 'オーケー', 'マルエツ', 'いなげや', 'ヤオコー', 'サミット', '業務スーパー', 'ハナマサ', 'コープ', 'スーパー', 'マルシェ', '八百屋', '青果', '精肉', '鮮魚', 'ベーカリー', 'パン',
+    'マクドナルド', 'マック', '吉野家', 'すき家', '松屋', 'ガスト', 'サイゼリヤ', 'スターバックス', 'スタバ', 'ドトール', 'タリーズ', 'ケンタッキー', 'モスバーガー', 'バーガーキング', '丸亀製麺', 'はなまる', '日高屋', '大戸屋', 'やよい軒', 'ココイチ', '壱番屋', 'ラーメン', 'うどん', 'そば', 'カフェ', 'cafe', '食堂', 'レストラン', '弁当', 'キッチン', '寿司', 'すし', '焼肉', '居酒屋', 'ダイニング']],
+  ['書籍', ['書店', '書房', 'ブックオフ', 'bookoff', 'book', 'ブック', '紀伊國屋', '紀伊国屋', '有隣堂', 'くまざわ', 'ジュンク堂', '丸善', '本屋', '文教堂', '啓文堂']],
+  ['交通費', ['jr', 'ｊｒ', 'メトロ', '都営', '京成', '京急', '東急', '小田急', '京王', '西武', '東武', '相鉄', 'バス', 'タクシー', 'taxi', 'suica', 'pasmo', 'スイカ', 'パスモ', '交通', '鉄道', 'エキナカ', '駐車場', 'パーキング', 'レンタサイクル', 'チャリ']],
+  ['娯楽費', ['カラオケ', '映画', 'シネマ', 'toho', 'ゲーム', 'game', 'ラウンドワン', 'アミューズメント', 'ボウリング', '温泉', 'スパ', 'tsutaya', 'ネットカフェ', '漫画喫茶', 'チケット', 'ライブ', 'コンサート']],
+];
+function ppGuessCategory(name) {
+  const n = name.toLowerCase();
+  for (const [cat, keys] of PP_CAT_RULES) {
+    if (keys.some(k => n.includes(k.toLowerCase()))) return cat;
+  }
+  return 'その他';
+}
+
+// ─── OCRエンジン(Tesseract.js)の遅延読み込み ────────────────
+let _tessWorker = null;
+function ppSetStatus(msg, pct) {
+  const st = document.getElementById('pp-status');
+  if (st) st.innerHTML = msg;
+  const pf = document.getElementById('pp-progress-fill');
+  if (pf) pf.style.width = (pct || 0) + '%';
+}
+async function ensureTesseract() {
+  if (_tessWorker) return _tessWorker;
+  if (!window.Tesseract) {
+    ppSetStatus('OCR部品をダウンロード中...（初回のみ・約15MB）', 5);
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload = res;
+      s.onerror = () => rej(new Error('OCRライブラリを読み込めません。インターネット接続を確認してください。'));
+      document.head.appendChild(s);
+    });
+  }
+  ppSetStatus('日本語認識データを準備中...', 15);
+  _tessWorker = await Tesseract.createWorker('jpn', 1, {
+    logger: m => {
+      if (m.status === 'recognizing text') {
+        ppSetStatus('画像を解析中... ' + Math.round(m.progress * 100) + '%', 20 + m.progress * 75);
+      }
+    }
+  });
+  return _tessWorker;
+}
+
+// ─── PayPay履歴テキストの解析 ────────────────────────────────
+function ppNormalize(s) {
+  return s
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[￥]/g, '¥')
+    .replace(/[，]/g, ',')
+    .replace(/[：]/g, ':')
+    .replace(/[／]/g, '/')
+    .replace(/[−―‐–—]/g, '-')
+    .replace(/[ーｰ_＿]\s*(?=[¥\d])/g, '-'); // 数字の直前の長音・アンダースコアはマイナス誤認とみなす（店名の長音は残す）
+}
+
+// 店名のOCRノイズ除去: 日本語文字間の不要なスペースを詰める
+function ppCleanMerchant(s) {
+  return s
+    .replace(/^(支払い|決済)\s*/, '')
+    .replace(/[_＿|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/([^\x20-\x7E]) (?=\S)/g, '$1')  // 全角文字の後のスペースを除去
+    .replace(/(\S) (?=[^\x20-\x7E])/g, '$1'); // 全角文字の前のスペースを除去
+}
+const PP_INCOME_RE = /チャージ|受け?取り|受取|出金|振込|付与|キャッシュバック|還元|返金|ポイント獲得|残高に追加/;
+const PP_UI_RE = /^(取引履歴|ウォレット|すべて|支払い|決済|明細|検索|フィルタ|合計|残高|ポイント|paypay|ペイペイ|今日|昨日|今月|先月|[0-9]{4}年[0-9]{1,2}月)$/i;
+
+// OCRの単語座標から行を再構築する（左右カラムの読み順の乱れを補正）
+function ppRegroupWords(words) {
+  if (!words.length) return [];
+  words.sort((a, b) => a.y - b.y);
+  const avgH = words.reduce((s, w) => s + w.h, 0) / words.length;
+  const thresh = Math.max(avgH * 0.6, 8);
+  const rows = [];
+  let cur = [words[0]], curY = words[0].y;
+  for (let i = 1; i < words.length; i++) {
+    const w = words[i];
+    if (Math.abs(w.y - curY) <= thresh) {
+      cur.push(w);
+      curY = curY + (w.y - curY) / cur.length;
+    } else {
+      rows.push(cur); cur = [w]; curY = w.y;
+    }
+  }
+  rows.push(cur);
+  return rows.map(r => r.sort((a, b) => a.x - b.x).map(w => w.text).join(' '));
+}
+
+// tesseract.js v5 の blocks 構造から単語(座標付き)を抽出
+function ppExtractWords(data) {
+  const words = [];
+  try {
+    (data.blocks || []).forEach(b =>
+      (b.paragraphs || []).forEach(p =>
+        (p.lines || []).forEach(l =>
+          (l.words || []).forEach(w => {
+            if (w.text && w.text.trim()) {
+              words.push({
+                text: w.text.trim(),
+                x: w.bbox.x0,
+                y: (w.bbox.y0 + w.bbox.y1) / 2,
+                h: w.bbox.y1 - w.bbox.y0,
+              });
+            }
+          }))));
+  } catch (e) { /* 構造が想定外なら空を返し、テキストにフォールバック */ }
+  return words;
+}
+
+function parsePayPayText(rawText) {
+  const lines = rawText.split(/\n/).map(l => ppNormalize(l).trim()).filter(l => l.length > 0);
+  const out = [];
+  let pendMerchant = null, pendDate = null, pendTime = null;
+  const today = todayStr();
+  const curYear = new Date().getFullYear();
+
+  for (let raw of lines) {
+    let line = raw
+      // OCRで分断されたカンマ・ピリオド区切りの数字を再結合 (例: "2, 468" → "2,468")
+      .replace(/(\d)\s*[.,]\s*(\d{3})(?!\d)/g, '$1,$2')
+      // 曜日表記 (火) を除去
+      .replace(/[(（]\s*[月火水木金土日]\s*[)）]/g, ' ');
+    // 入金系判定はスペース誤認識に強いよう、空白を除いた文字列で行う
+    const isIncome = PP_INCOME_RE.test(line.replace(/\s+/g, ''));
+
+    // 日付: 2026/07/18 or 07/18
+    let d = null;
+    const dm = line.match(/(?:(\d{4})[\/年])?(\d{1,2})[\/月](\d{1,2})日?/);
+    if (dm) {
+      let yy = dm[1] ? parseInt(dm[1]) : curYear;
+      const mm = parseInt(dm[2]), dd = parseInt(dm[3]);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        d = yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+        if (!dm[1] && d > today) { // 年またぎ(未来日になったら前年扱い)
+          d = (yy - 1) + d.slice(4);
+        }
+        line = line.replace(dm[0], ' ');
+      }
+    }
+    // 時刻
+    let t = null;
+    const tm = line.match(/(\d{1,2}):(\d{2})/);
+    if (tm) {
+      const hh = parseInt(tm[1]);
+      if (hh <= 23) {
+        t = String(hh).padStart(2, '0') + ':' + tm[2];
+        line = line.replace(tm[0], ' ');
+      }
+    }
+    // 金額: マイナス/プラス記号・¥・カンマ・円 のいずれかを伴う数値
+    let amount = null, plus = false;
+    const am = line.match(/([+\-])?\s*¥?\s*(\d{1,3}(?:,\d{3})+|\d+)\s*円/) ||
+               line.match(/([+\-])\s*¥?\s*(\d{1,3}(?:,\d{3})+|\d+)/) ||
+               line.match(/([+\-])?\s*¥\s*(\d{1,3}(?:,\d{3})+|\d+)/);
+    if (am) {
+      amount = parseInt(am[2].replace(/,/g, ''));
+      plus = am[1] === '+';
+      line = line.replace(am[0], ' ');
+    }
+
+    const rest = line.replace(/[()（）\s]+/g, ' ').trim();
+
+    if (d) {
+      // 「店名+金額」の下の行に日付が来るPayPayレイアウト:
+      // 日付未確定の直近エントリ（入金含む）にこの日付を充当する
+      const last = out.length ? out[out.length - 1] : null;
+      if (last && !last.date) {
+        last.date = d;
+        if (t && !last.time) last.time = t;
+      } else {
+        // 充当先がない = 日付が先に来るレイアウト。次の金額行のために保持
+        pendDate = d;
+        pendTime = t || null;
+      }
+    } else if (t) {
+      pendTime = t;
+    }
+
+    if (amount !== null && amount > 0) {
+      // 入金（+やチャージ等）も一旦エントリにして日付充当の対象にし、最後に除外する
+      // 店名は「金額と同じ行」を最優先（前の行はヘッダー等の可能性があるため）
+      const restFlat = rest.replace(/\s+/g, '');
+      const restValid = restFlat.length >= 2 && !PP_UI_RE.test(restFlat) && !/^[\d:\/,\-+¥円.]+$/.test(restFlat);
+      const merchant = ppCleanMerchant(restValid ? rest : (pendMerchant || rest || ''));
+      out.push({
+        date: d || pendDate,
+        time: t || pendTime,
+        amount,
+        memo: merchant.slice(0, 40),
+        category: ppGuessCategory(merchant),
+        excluded: plus || isIncome,
+      });
+      pendMerchant = null; pendDate = null; pendTime = null;
+      continue;
+    }
+
+    // 金額がない行 → 店名候補（UIラベル・入金系ワード・記号数字のみの行は除外）
+    const flatRest = rest.replace(/\s+/g, '');
+    if (flatRest.length >= 2 && !PP_UI_RE.test(flatRest) && !/^[\d:\/,\-+¥円.]+$/.test(flatRest)) {
+      pendMerchant = rest;
+    }
+  }
+
+  // 入金・チャージ行を除外し、埋まらなかった日付・時刻を補完
+  const spends = out.filter(e => !e.excluded);
+  spends.forEach(e => {
+    if (!e.date) e.date = today;
+    if (!e.time) e.time = '12:00';
+    delete e.excluded;
+  });
+
+  // バッチ内重複除去
+  const seen = new Set();
+  return spends.filter(e => {
+    const k = e.date + '|' + e.time + '|' + e.amount + '|' + e.memo;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+// ─── 取込画面 ────────────────────────────────────────────────
+let _ppCands = [];
+
+function renderPpPage() {
+  document.getElementById('pp-body').innerHTML = `
+    <div class="backup-note">
+      PayPayアプリの「取引履歴」画面のスクリーンショットを選ぶと、<strong>支払いだけ</strong>を読み取って候補にします（チャージ・受け取りは自動で除外）。<br>
+      ・複数枚まとめてOK。読み取り後、内容を確認・修正してから追加できます。<br>
+      ・🔒 画像は<strong>この端末の中だけ</strong>で処理され、外部には送信されません（初回のみ読み取り部品のダウンロードに通信します）。
+    </div>
+    <label class="pp-pick-btn" for="pp-file">📷 スクリーンショットを選ぶ</label>
+    <input type="file" id="pp-file" accept="image/*" multiple style="display:none;">
+    <div class="pp-progress-wrap"><div class="pp-progress-fill" id="pp-progress-fill"></div></div>
+    <div class="pp-status" id="pp-status">スクリーンショットを選ぶと解析が始まります</div>
+    <div id="pp-results"></div>
+    <div id="pp-import-wrap"></div>`;
+  document.getElementById('pp-file').addEventListener('change', ppHandleFiles);
+  if (_ppCands.length) renderPpResults();
+}
+
+async function ppHandleFiles(ev) {
+  const files = [...ev.target.files];
+  if (!files.length) return;
+  try {
+    const worker = await ensureTesseract();
+    let allText = '';
+    for (let i = 0; i < files.length; i++) {
+      ppSetStatus(`画像を解析中... (${i + 1}/${files.length}枚目)`, 20);
+      const { data } = await worker.recognize(files[i], {}, { text: true, blocks: true });
+      // 単語座標から行を再構築（成功すればこちらを優先、だめなら生テキスト）
+      const words = ppExtractWords(data);
+      const rebuilt = words.length ? ppRegroupWords(words).join('\n') : (data.text || '');
+      allText += '\n' + rebuilt;
+    }
+    window._ppDebugText = allText; // 読み取り不調時の調査用
+    const cands = parsePayPayText(allText);
+    if (!cands.length) {
+      ppSetStatus('⚠ 支払いを読み取れませんでした。<br>取引履歴の一覧（店名・日付・金額が写っている画面）を撮り直してみてください。', 0);
+      return;
+    }
+    // 既存データとの重複チェック
+    const exps = loadExp();
+    cands.forEach(c => {
+      c.dup = exps.some(e => e.date === c.date && e.amount === c.amount);
+      c.on = !c.dup;
+    });
+    cands.sort((a, b) => (a.date + a.time) < (b.date + b.time) ? 1 : -1);
+    _ppCands = cands;
+    ppSetStatus(`✅ ${cands.length}件の支払いを読み取りました。内容を確認してください`, 100);
+    renderPpResults();
+  } catch (err) {
+    ppSetStatus('⚠ ' + escHtml(err.message || '解析に失敗しました。もう一度お試しください。'), 0);
+  }
+  ev.target.value = '';
+}
+
+const PP_CATS = ['コンビニ', '食費', '書籍', '娯楽費', '交通費', 'その他'];
+
+function renderPpResults() {
+  const el = document.getElementById('pp-results');
+  el.innerHTML = _ppCands.map((c, i) => `
+    <div class="pp-row${c.on ? '' : ' off'}" id="ppr-${i}">
+      <span class="pp-chk"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="ppToggle(${i}, this.checked)"></span>
+      <span class="pp-fields">
+        <span class="pp-line1">
+          <input type="date" class="pp-date" value="${c.date}" onchange="ppEdit(${i},'date',this.value)">
+          <input type="time" class="pp-time" value="${c.time}" onchange="ppEdit(${i},'time',this.value)">
+          <input type="number" class="pp-amt" value="${c.amount}" min="1" onchange="ppEdit(${i},'amount',parseInt(this.value)||0)">
+        </span>
+        <span class="pp-line2">
+          <select class="pp-cat" onchange="ppEdit(${i},'category',this.value)">
+            ${PP_CATS.map(x => `<option value="${x}"${x === c.category ? ' selected' : ''}>${x}</option>`).join('')}
+          </select>
+          <input type="text" class="pp-memo" value="${escHtml(c.memo)}" placeholder="店名メモ" onchange="ppEdit(${i},'memo',this.value)">
+        </span>
+        ${c.dup ? '<span class="pp-dup">⚠ 同じ日付・金額の記録が既にあります（重複でなければチェックを入れてください）</span>' : ''}
+      </span>
+    </div>`).join('');
+  renderPpImportBtn();
+}
+function renderPpImportBtn() {
+  const n = _ppCands.filter(c => c.on).length;
+  document.getElementById('pp-import-wrap').innerHTML = _ppCands.length ? `
+    <button class="btn-primary" style="width:100%;margin-top:6px;" onclick="ppImport()" ${n ? '' : 'disabled style="width:100%;margin-top:6px;opacity:0.5;"'}>
+      ✅ チェックした${n}件を支出に追加
+    </button>
+    <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="_ppCands=[];renderPpPage();">読み取り結果をクリア</button>` : '';
+}
+function ppToggle(i, on) {
+  _ppCands[i].on = on;
+  document.getElementById('ppr-' + i).classList.toggle('off', !on);
+  renderPpImportBtn();
+}
+function ppEdit(i, field, val) {
+  _ppCands[i][field] = val;
+  if (field === 'memo') _ppCands[i].category = ppGuessCategory(val) === 'その他' ? _ppCands[i].category : ppGuessCategory(val);
+}
+function ppImport() {
+  const picked = _ppCands.filter(c => c.on && c.amount > 0 && c.date);
+  if (!picked.length) { toast('追加する項目にチェックを入れてください'); return; }
+  const exps = loadExp();
+  picked.forEach(c => {
+    exps.push({ id: uid(), date: c.date, time: c.time || '12:00', amount: c.amount, category: c.category, memo: c.memo || 'PayPay' });
+  });
+  saveExp(exps);
+  _ppCands = [];
+  renderPpPage();
+  ppSetStatus(`🎉 ${picked.length}件を追加しました！`, 0);
+  toast(picked.length + '件の支出を追加しました');
+  checkAchievements();
+  checkNotifications();
+  _lastRemain = null;
+  refreshAll();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SUB PAGES 開閉
+// ═══════════════════════════════════════════════════════════
+function openSub(key) {
+  if (key === 'ach')    renderAchGrid();
+  if (key === 'omk')    renderOmikuji();
+  if (key === 'gaman')  renderGamanPage();
+  if (key === 'rem')    renderRemPage();
+  if (key === 'ency')   renderEncyPage();
+  if (key === 'backup') renderBackupPage();
+  if (key === 'pp')     renderPpPage();
+  document.getElementById('sub-' + key).classList.add('open');
+}
+function closeSub(key) {
+  document.getElementById('sub-' + key).classList.remove('open');
+  if (key === 'gaman' || key === 'ach') renderMoreTab();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  既存機能: 編集・削除・入力・設定・タブ・アコーディオン
+// ═══════════════════════════════════════════════════════════
 let _editId = null, _editField = null;
 
 function editF(id, field) {
@@ -971,9 +3037,7 @@ document.getElementById('edit-save').onclick = function() {
 document.getElementById('edit-cancel').onclick = () =>
   document.getElementById('edit-overlay').classList.add('hidden');
 
-// ─── Delete ──────────────────────────────────────────────────
 let _delId = null;
-
 function askDelete(id) {
   _delId = id;
   document.getElementById('confirm-dialog').classList.remove('hidden');
@@ -993,9 +3057,7 @@ document.getElementById('confirm-no').onclick = () => {
   _delId = null;
 };
 
-// ─── Input Modal ─────────────────────────────────────────────
 let _selCat = null;
-
 function openModal() {
   _selCat = null;
   document.getElementById('amount-input').value = '';
@@ -1019,17 +3081,33 @@ document.getElementById('modal-submit').onclick = function() {
 
   const now = new Date();
   const exps = loadExp();
+  const conf = loadConf();
+  const prevSpent = monthlySpent(exps);
+
   exps.push({ id: uid(), date: fmtDate(now), time: fmtTime(now), amount, category: _selCat, memo: '' });
   saveExp(exps);
 
-  // Reset for next entry
+  // 時間帯実績
+  const h = now.getHours();
+  if (h >= 0 && h < 4) unlockAch('owl');
+  if (h >= 4 && h < 7) unlockAch('lark');
+
   document.getElementById('amount-input').value = '';
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
   _selCat = null;
   document.getElementById('amount-input').focus();
 
-  refreshAll();
-  toast('¥' + amount.toLocaleString() + ' 記録しました');
+  // リンゴ落下演出（モーダルの裏で見えるように少し遅らせて更新）
+  const newSpent = monthlySpent(exps);
+  const remain = conf.monthlyBudget - newSpent;
+  const dl = daysLeft();
+  const adj = dl > 0 ? Math.round(remain / dl) : 0;
+  const fell = animateSpendEffect(prevSpent, newSpent, adj);
+
+  checkAchievements();
+  checkNotifications();
+  setTimeout(() => { _lastRemain = null; refreshAll(); }, fell ? 1100 : 0);
+  toast('¥' + amount.toLocaleString() + ' 記録しました' + (fell ? '　🍎ぽとん…' : ''));
 };
 
 document.getElementById('modal-close').onclick = function() {
@@ -1037,7 +3115,6 @@ document.getElementById('modal-close').onclick = function() {
   refreshAll();
 };
 
-// ─── Settings ────────────────────────────────────────────────
 document.getElementById('open-settings').onclick = function() {
   const c = loadConf();
   document.getElementById('set-monthly').value = c.monthlyBudget;
@@ -1048,7 +3125,9 @@ document.getElementById('settings-save').onclick = function() {
   const m = parseInt(document.getElementById('set-monthly').value);
   const d = parseInt(document.getElementById('set-daily').value);
   if (!m || !d) { toast('正しい値を入力してください'); return; }
-  saveConf({ monthlyBudget: m, dailyBudget: d });
+  const c = loadConf();
+  c.monthlyBudget = m; c.dailyBudget = d;
+  saveConf(c);
   document.getElementById('settings-modal').classList.add('hidden');
   refreshAll();
   toast('設定を保存しました');
@@ -1056,16 +3135,16 @@ document.getElementById('settings-save').onclick = function() {
 document.getElementById('settings-close').onclick = () =>
   document.getElementById('settings-modal').classList.add('hidden');
 
-// ─── Tabs ────────────────────────────────────────────────────
 function switchTab(tab) {
-  ['analysis','list'].forEach(t => {
+  ['analysis','list','cal','more'].forEach(t => {
     document.getElementById('tab-'+t).classList.toggle('active', t===tab);
     document.getElementById('tab-btn-'+t).classList.toggle('active', t===tab);
   });
   if (tab === 'list') renderList(loadExp());
+  if (tab === 'cal')  { _calY = new Date().getFullYear(); _calM = new Date().getMonth(); renderCalendar(); }
+  if (tab === 'more') renderMoreTab();
 }
 
-// ─── Accordion ───────────────────────────────────────────────
 ['weekly','monthly'].forEach(key => {
   document.getElementById('acc-'+key+'-hdr').addEventListener('click', () => {
     const body  = document.getElementById('acc-'+key+'-body');
@@ -1075,12 +3154,11 @@ function switchTab(tab) {
     if (open) {
       const exps = loadExp();
       if (key === 'weekly')  drawWeekly(exps);
-      if (key === 'monthly') drawMonthly(exps);
+      if (key === 'monthly') { drawMonthly(exps); drawPie(exps); }
     }
   });
 });
 
-// ─── Toast ───────────────────────────────────────────────────
 let _toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -1090,15 +3168,51 @@ function toast(msg) {
   _toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// ─── Init ────────────────────────────────────────────────────
+// ─── 隠し実績: 木を10回タップ ────────────────────────────────
+let _tapCount = 0, _tapTimer = null;
+document.getElementById('tree-svg-wrap').addEventListener('click', () => {
+  _tapCount++;
+  if (_tapTimer) clearTimeout(_tapTimer);
+  _tapTimer = setTimeout(() => { _tapCount = 0; }, 4000);
+  if (_tapCount >= 3) {
+    const body = document.querySelector('#tree-svg-wrap svg #tree-body');
+    if (body) {
+      body.classList.remove('tree-shaking');
+      void body.getBoundingClientRect();
+      body.classList.add('tree-shaking');
+    }
+  }
+  if (_tapCount >= 10) {
+    _tapCount = 0;
+    unlockAch('secret');
+    toast('🍯 木を揺らしすぎて、ハチミツが落ちてきた…');
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
 window.addEventListener('load', () => {
+  const meta = loadMeta();
+  if (!meta.firstUse) { meta.firstUse = todayStr(); saveMeta(meta); }
+
   refreshAll();
+  checkAchievements();
+  checkNotifications();
+
+  // アプリを開いている間、1分ごとに通知条件をチェック
+  setInterval(() => {
+    checkNotifications();
+    updateBellBadge();
+  }, 60000);
+
+  // 初回起動時は入力モーダルを開く（従来動作を踏襲）
   openModal();
 });
 
 window.addEventListener('resize', () => {
   if (document.getElementById('acc-weekly-body').classList.contains('open'))  drawWeekly(loadExp());
-  if (document.getElementById('acc-monthly-body').classList.contains('open')) drawMonthly(loadExp());
+  if (document.getElementById('acc-monthly-body').classList.contains('open')) { drawMonthly(loadExp()); drawPie(loadExp()); }
 });
 </script>
 </body>
