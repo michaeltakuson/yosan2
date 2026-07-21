@@ -707,6 +707,25 @@
       font-size: 11px; color: #e65100; background: #fff3e0;
       border-radius: 6px; padding: 4px 8px; margin-top: 2px;
     }
+    .pp-mode-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .pp-mode-btn {
+      flex: 1; padding: 10px 6px; border-radius: 10px; border: 1.5px solid #e0e0e0;
+      background: #fafafa; color: #666; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .pp-mode-btn.active { background: #d32f2f; border-color: #d32f2f; color: #fff; }
+    .pp-bulk-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+    .pp-bulk-actions button {
+      flex: 1; padding: 7px; border-radius: 8px; border: 1.5px solid #e0e0e0;
+      background: #fff; color: #555; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pp-kind-tag {
+      display: inline-block; font-size: 10.5px; font-weight: 700; color: #1565c0;
+      background: #e3f2fd; border-radius: 6px; padding: 2px 6px; margin-top: 2px; margin-right: 4px;
+    }
+    .pp-summary {
+      font-size: 12.5px; color: #444; background: #f5f5f5; line-height: 1.8;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    }
 
     /* ===== TOAST ===== */
     #toast {
@@ -1050,7 +1069,7 @@
   <div class="sub-body" id="backup-body"></div>
 </div>
 <div class="subpage" id="sub-pp">
-  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('pp')">←</button><span class="sub-title">📷 PayPay取込</span></div>
+  <div class="sub-hdr"><button class="sub-back" onclick="closeSub('pp')">←</button><span class="sub-title">💰 PayPay取込</span></div>
   <div class="sub-body" id="pp-body"></div>
 </div>
 
@@ -2854,24 +2873,180 @@ function parsePayPayText(rawText) {
   });
 }
 
+// ─── PayPay取引履歴CSVの解析（公式エクスポート） ────────────────
+// RFC4180準拠の簡易CSVパーサ（ダブルクォート・カンマ内包・改行(\r\n/\n)に対応）
+function ppParseCsvRows(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      inQuotes = true;
+    } else if (c === ',') {
+      row.push(field); field = '';
+    } else if (c === '\r') {
+      // 無視（\r\n の \n 側で行確定する）
+    } else if (c === '\n') {
+      row.push(field); rows.push(row); row = []; field = '';
+    } else {
+      field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => !(r.length === 1 && r[0].trim() === ''));
+}
+
+// "2025/7/20 6:58" → {date:'2025-07-20', time:'06:58'}
+function ppParseCsvDateTime(s) {
+  const m = String(s || '').trim().match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m;
+  const mm = parseInt(mo, 10), dd = parseInt(d, 10), hh = parseInt(h, 10);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23) return null;
+  return {
+    date: y + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'),
+    time: String(hh).padStart(2, '0') + ':' + mi,
+  };
+}
+
+// "1,300" / "-" / "" → 数値 or null
+function ppParseCsvAmount(s) {
+  const t = String(s || '').trim();
+  if (t === '' || t === '-') return null;
+  const n = parseInt(t.replace(/,/g, ''), 10);
+  return (isNaN(n) || n <= 0) ? null : n;
+}
+
+// 取り込み対象とする「取引内容」列の値 → 種別
+// ・支払い: 実店舗・オンラインでの決済（そのまま支出として取込）
+// ・送った金額: 個人への送金（現金が実際に減るため候補に含めるが、既定は要チェックで判断してもらう）
+// ・それ以外（ポイント獲得/チャージ/投資/受取/返金/失効/取消 等）は自分の手元から実際に出ていくお金ではないため除外
+const PP_CSV_INCLUDE_TYPES = { '支払い': 'pay', '送った金額': 'transfer' };
+const PP_CSV_REQUIRED_COLS = ['取引日', '出金金額（円）', '取引内容', '取引先'];
+
+function parsePayPayCsv(text) {
+  const rows = ppParseCsvRows(text);
+  if (!rows.length) throw new Error('CSVにデータが見つかりませんでした。');
+
+  const header = rows[0].map(h => h.trim());
+  const idx = {};
+  header.forEach((h, i) => { if (!(h in idx)) idx[h] = i; }); // 同名列は先頭を採用
+  const missing = PP_CSV_REQUIRED_COLS.filter(k => !(k in idx));
+  if (missing.length) {
+    throw new Error('PayPayの取引履歴CSVとして認識できませんでした（列「' + missing.join('・') + '」が見つかりません）。PayPayアプリの「アカウント」→「取引履歴」からダウンロードしたCSVファイルを選んでください。');
+  }
+
+  const stats = { total: 0, pay: 0, transfer: 0, skippedByType: {}, skippedBadRow: 0 };
+  const out = [];
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || row.every(c => c.trim() === '')) continue;
+    stats.total++;
+
+    const type = (row[idx['取引内容']] || '').trim();
+    const kind = PP_CSV_INCLUDE_TYPES[type];
+    if (!kind) {
+      stats.skippedByType[type || '(不明)'] = (stats.skippedByType[type || '(不明)'] || 0) + 1;
+      continue;
+    }
+
+    const dt = ppParseCsvDateTime(row[idx['取引日']]);
+    const amount = ppParseCsvAmount(row[idx['出金金額（円）']]);
+    if (!dt || amount === null) { stats.skippedBadRow++; continue; }
+
+    const rawMerchant = (row[idx['取引先']] || '').trim();
+    const merchantForCat = rawMerchant || (kind === 'transfer' ? '送金' : 'PayPay');
+    const memoSrc = kind === 'transfer' ? ('送金：' + merchantForCat) : merchantForCat;
+    const memo = ppCleanMerchant(memoSrc) || memoSrc;
+
+    out.push({
+      date: dt.date,
+      time: dt.time,
+      amount,
+      memo: memo.slice(0, 40),
+      category: ppGuessCategory(merchantForCat),
+      kind,
+    });
+    stats[kind]++;
+  }
+
+  out.sort((a, b) => (a.date + a.time) < (b.date + b.time) ? 1 : -1);
+  return { candidates: out, stats };
+}
+
+// ファイルをUTF-8として読み込み、想定ヘッダーが見つからなければShift_JISで読み直す
+async function ppReadCsvFile(file) {
+  const buf = await file.arrayBuffer();
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  if (!/取引日/.test(text.slice(0, 1000))) {
+    try {
+      const alt = new TextDecoder('shift_jis').decode(buf);
+      if (/取引日/.test(alt.slice(0, 1000))) text = alt;
+    } catch (e) { /* Shift_JISでも読めなければUTF-8での結果のままエラー処理に委ねる */ }
+  }
+  return text;
+}
+
 // ─── 取込画面 ────────────────────────────────────────────────
 let _ppCands = [];
+let _ppMode = 'ocr'; // 'ocr' | 'csv'
+let _ppSummaryHtml = '';
 
 function renderPpPage() {
   document.getElementById('pp-body').innerHTML = `
-    <div class="backup-note">
-      PayPayアプリの「取引履歴」画面のスクリーンショットを選ぶと、<strong>支払いだけ</strong>を読み取って候補にします（チャージ・受け取りは自動で除外）。<br>
-      ・複数枚まとめてOK。読み取り後、内容を確認・修正してから追加できます。<br>
-      ・🔒 画像は<strong>この端末の中だけ</strong>で処理され、外部には送信されません（初回のみ読み取り部品のダウンロードに通信します）。
+    <div class="pp-mode-tabs">
+      <button class="pp-mode-btn${_ppMode === 'ocr' ? ' active' : ''}" onclick="ppSwitchMode('ocr')">📷 スクショOCR</button>
+      <button class="pp-mode-btn${_ppMode === 'csv' ? ' active' : ''}" onclick="ppSwitchMode('csv')">📄 履歴CSV取込</button>
     </div>
-    <label class="pp-pick-btn" for="pp-file">📷 スクリーンショットを選ぶ</label>
-    <input type="file" id="pp-file" accept="image/*" multiple style="display:none;">
-    <div class="pp-progress-wrap"><div class="pp-progress-fill" id="pp-progress-fill"></div></div>
-    <div class="pp-status" id="pp-status">スクリーンショットを選ぶと解析が始まります</div>
+    <div id="pp-mode-body"></div>
     <div id="pp-results"></div>
     <div id="pp-import-wrap"></div>`;
-  document.getElementById('pp-file').addEventListener('change', ppHandleFiles);
+  renderPpModeBody();
   if (_ppCands.length) renderPpResults();
+}
+
+function ppSwitchMode(m) {
+  if (m === _ppMode) return;
+  _ppMode = m;
+  _ppCands = [];
+  _ppSummaryHtml = '';
+  renderPpPage();
+}
+
+function renderPpModeBody() {
+  const el = document.getElementById('pp-mode-body');
+  if (_ppMode === 'ocr') {
+    el.innerHTML = `
+      <div class="backup-note">
+        PayPayアプリの「取引履歴」画面のスクリーンショットを選ぶと、<strong>支払いだけ</strong>を読み取って候補にします（チャージ・受け取りは自動で除外）。<br>
+        ・複数枚まとめてOK。読み取り後、内容を確認・修正してから追加できます。<br>
+        ・🔒 画像は<strong>この端末の中だけ</strong>で処理され、外部には送信されません（初回のみ読み取り部品のダウンロードに通信します）。
+      </div>
+      <label class="pp-pick-btn" for="pp-file">📷 スクリーンショットを選ぶ</label>
+      <input type="file" id="pp-file" accept="image/*" multiple style="display:none;">
+      <div class="pp-progress-wrap"><div class="pp-progress-fill" id="pp-progress-fill"></div></div>
+      <div class="pp-status" id="pp-status">スクリーンショットを選ぶと解析が始まります</div>`;
+    document.getElementById('pp-file').addEventListener('change', ppHandleFiles);
+  } else {
+    el.innerHTML = `
+      <div class="backup-note">
+        PayPayアプリの「アカウント」→「取引履歴」→期間を指定して書き出した<strong>CSVファイル</strong>を選ぶと、その期間の<strong>支払い・個人送金</strong>をまとめて候補にします（ポイント獲得・チャージ・投資・受取などは自動で除外）。<br>
+        ・数百件でもまとめて取り込めます。既存の記録と日付・金額が一致するものは自動でチェックを外すので、内容を確認してから追加してください。<br>
+        ・🔒 ファイルは<strong>この端末の中だけ</strong>で処理され、外部には送信されません。
+      </div>
+      <label class="pp-pick-btn" for="pp-csv-file">📄 CSVファイルを選ぶ</label>
+      <input type="file" id="pp-csv-file" accept=".csv,text/csv" style="display:none;">
+      <div class="pp-status" id="pp-status">CSVファイルを選ぶと解析が始まります</div>`;
+    document.getElementById('pp-csv-file').addEventListener('change', ppHandleCsvFile);
+  }
 }
 
 async function ppHandleFiles(ev) {
@@ -2910,11 +3085,55 @@ async function ppHandleFiles(ev) {
   ev.target.value = '';
 }
 
+async function ppHandleCsvFile(ev) {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  ppSetStatus('CSVを読み込み中...', 0);
+  try {
+    const text = await ppReadCsvFile(file);
+    const { candidates, stats } = parsePayPayCsv(text);
+    if (!candidates.length) {
+      ppSetStatus('⚠ 取り込める支払い記録が見つかりませんでした。PayPayアプリからダウンロードした取引履歴CSVか確認してください。', 0);
+      return;
+    }
+    // 既存データとの重複チェック（日付・金額が一致する記録は既定でチェックを外す）
+    const exps = loadExp();
+    candidates.forEach(c => {
+      c.dup = exps.some(e => e.date === c.date && e.amount === c.amount);
+      c.on = !c.dup;
+    });
+    _ppCands = candidates;
+
+    const skippedTypes = Object.entries(stats.skippedByType)
+      .map(([t, n]) => `${t}${n}件`).join('・');
+    const period = candidates.length ? `${candidates[candidates.length - 1].date} 〜 ${candidates[0].date}` : '';
+    const dupN = candidates.filter(c => c.dup).length;
+    _ppSummaryHtml = `
+      <div class="pp-summary">
+        📅 期間: ${period}<br>
+        ✅ 取込候補: <strong>${candidates.length}件</strong>（支払い${stats.pay}件・送金${stats.transfer}件）<br>
+        ${dupN ? `⚠ うち${dupN}件は既存記録と日付・金額が一致（既定でチェックを外しています）<br>` : ''}
+        ${skippedTypes ? `対象外（そのまま除外）: ${escHtml(skippedTypes)}` : ''}
+        ${stats.skippedBadRow ? `<br>⚠ 日付/金額を読み取れず${stats.skippedBadRow}件をスキップしました` : ''}
+      </div>`;
+    ppSetStatus('内容を確認し、追加する項目にチェックを入れてください。', 100);
+    renderPpResults();
+  } catch (err) {
+    ppSetStatus('⚠ ' + escHtml(err.message || 'CSVの読み込みに失敗しました。'), 0);
+  }
+}
+
 const PP_CATS = ['コンビニ', '食費', '書籍', '娯楽費', '交通費', 'その他'];
 
 function renderPpResults() {
   const el = document.getElementById('pp-results');
-  el.innerHTML = _ppCands.map((c, i) => `
+  const bulk = _ppCands.length > 5 ? `
+    <div class="pp-bulk-actions">
+      <button onclick="ppSelectAll(true)">すべて選択</button>
+      <button onclick="ppSelectAll(false)">すべて解除</button>
+    </div>` : '';
+  el.innerHTML = _ppSummaryHtml + bulk + _ppCands.map((c, i) => `
     <div class="pp-row${c.on ? '' : ' off'}" id="ppr-${i}">
       <span class="pp-chk"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="ppToggle(${i}, this.checked)"></span>
       <span class="pp-fields">
@@ -2929,6 +3148,7 @@ function renderPpResults() {
           </select>
           <input type="text" class="pp-memo" value="${escHtml(c.memo)}" placeholder="店名メモ" onchange="ppEdit(${i},'memo',this.value)">
         </span>
+        ${c.kind === 'transfer' ? '<span class="pp-kind-tag">🔁 個人送金</span>' : ''}
         ${c.dup ? '<span class="pp-dup">⚠ 同じ日付・金額の記録が既にあります（重複でなければチェックを入れてください）</span>' : ''}
       </span>
     </div>`).join('');
@@ -2940,12 +3160,16 @@ function renderPpImportBtn() {
     <button class="btn-primary" style="width:100%;margin-top:6px;" onclick="ppImport()" ${n ? '' : 'disabled style="width:100%;margin-top:6px;opacity:0.5;"'}>
       ✅ チェックした${n}件を支出に追加
     </button>
-    <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="_ppCands=[];renderPpPage();">読み取り結果をクリア</button>` : '';
+    <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="_ppCands=[];_ppSummaryHtml='';renderPpPage();">読み取り結果をクリア</button>` : '';
 }
 function ppToggle(i, on) {
   _ppCands[i].on = on;
   document.getElementById('ppr-' + i).classList.toggle('off', !on);
   renderPpImportBtn();
+}
+function ppSelectAll(on) {
+  _ppCands.forEach(c => c.on = on);
+  renderPpResults();
 }
 function ppEdit(i, field, val) {
   _ppCands[i][field] = val;
@@ -2960,6 +3184,7 @@ function ppImport() {
   });
   saveExp(exps);
   _ppCands = [];
+  _ppSummaryHtml = '';
   renderPpPage();
   ppSetStatus(`🎉 ${picked.length}件を追加しました！`, 0);
   toast(picked.length + '件の支出を追加しました');
